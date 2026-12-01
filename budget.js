@@ -445,7 +445,7 @@ window.selectLedgerCard = function(c) {
     document.getElementById('ldgCard').value = c;
     document.querySelectorAll('.ldg-card-pill').forEach(el => { el.style.background = 'var(--bg-sub)'; el.style.color = 'var(--text-muted)'; });
     let act = document.getElementById('ldg-pill-' + c.replace(/\s+/g, ''));
-    if (act) { act.style.background = 'var(--text-main)'; act.style.color = 'var(--bg-page)'; }
+    if (act) { act.style.background = '#E6DDD0'; act.style.color = 'var(--text-main)'; act.style.borderColor = 'var(--accent)'; }
     recalcLedgerCycle();
 };
 window.openAddLedgerModal = function(fromStmt = false, editId = null) {
@@ -921,3 +921,50 @@ initCoreShell('budget');
 loadCoreData();
 if (pruneOldMonths(true)) saveToStorage();
 switchView('budget');
+// ================= 左右滑動 (Swipe) 轉月份 =================
+let touchStartX = 0, touchStartY = 0;
+document.addEventListener('touchstart', e => {
+    touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
+}, { passive: true });
+
+document.addEventListener('touchend', e => {
+    if (document.querySelector('.modal-overlay.show') || e.target.closest('.month-scroll-container') || e.target.closest('.item-actions-grid')) return;
+    let dx = touchStartX - e.changedTouches[0].screenX;
+    let dy = touchStartY - e.changedTouches[0].screenY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+        shiftMonthBySwipe(dx > 0 ? 1 : -1);
+    }
+}, { passive: true });
+
+function shiftMonthBySwipe(offset) {
+    let baseY = (appData.settings && appData.settings.activeYear) ? appData.settings.activeYear : realCurrentYear;
+    let baseM = (appData.settings && appData.settings.activeMonth) ? appData.settings.activeMonth : realCurrentMonth;
+    let minKeepAbs = (baseY * 12 + baseM) - 1;
+
+    if (currentView === 'budget') {
+        let abs = displayYear * 12 + currentMonth + offset;
+        if (abs < minKeepAbs) return;
+        displayYear = Math.floor((abs - 1) / 12); currentMonth = (abs - 1) % 12 + 1;
+        saveToStorage(); initYear(displayYear); switchView('budget');
+    } else if (currentView === 'savings') {
+        let abs = wealthData.asAtYear * 12 + wealthData.asAtMonth + offset;
+        if (abs < minKeepAbs) return;
+        wealthData.asAtYear = Math.floor((abs - 1) / 12); wealthData.asAtMonth = (abs - 1) % 12 + 1;
+        wlAsAtYear = wealthData.asAtYear; wlAsAtMonth = wealthData.asAtMonth;
+        saveToStorage(); renderAllViews();
+    } else if (currentView === 'wishlist') {
+        let abs = wlAsAtYear * 12 + wlAsAtMonth + offset;
+        if (abs < minKeepAbs) return;
+        wlAsAtYear = Math.floor((abs - 1) / 12); wlAsAtMonth = (abs - 1) % 12 + 1;
+        wealthData.asAtYear = wlAsAtYear; wealthData.asAtMonth = wlAsAtMonth;
+        renderAllViews();
+    }
+
+    let box = document.getElementById(currentView + 'View');
+    if (box) {
+        box.classList.remove('slide-in-right', 'slide-in-left');
+        void box.offsetWidth;
+        box.classList.add(offset > 0 ? 'slide-in-right' : 'slide-in-left');
+    }
+}
