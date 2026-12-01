@@ -1,1 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <link rel="manifest" href="manifest.json">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#FAF7F2">
+  <meta name="robots" content="noindex, nofollow">
+  <title>✨</title>
+  <meta name="apple-mobile-web-app-title" content="✨">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
+<div id="app" style="display: none;">
+
+  <!-- ================= 頂部 Header：記帳 ================= -->
+  <div class="top-header active-header" id="header-budget">
+    <div class="year-row">
+      <div class="header-left-actions">
+        <button class="btn-header-icon-small" onclick="openSidebar()" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <button class="btn-header-icon-small" onclick="undoAction()" aria-label="Undo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button class="btn-header-icon-small" onclick="openResetMenu()" aria-label="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+      <span id="year-budget" style="min-width: 60px; text-align: center;"></span>
+      <div class="header-actions">
+        <button class="btn-header-icon today" onclick="jumpToToday('budget')">今月</button>
+        <button class="btn-header-icon goto" onclick="openGoToModal('budget')">Go To</button>
+      </div>
+    </div>
+    <div class="month-scroll-container" id="pills-budget"></div>
+  </div>
+
+  <!-- ================= 頂部 Header：草錢 ================= -->
+  <div class="top-header" id="header-savings">
+    <div class="year-row">
+      <div class="header-left-actions">
+        <button class="btn-header-icon-small" onclick="openSidebar()" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <button class="btn-header-icon-small" onclick="undoAction()" aria-label="Undo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button class="btn-header-icon-small" onclick="openResetMenu()" aria-label="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+      <span id="year-savings" style="min-width: 60px; text-align: center;"></span>
+      <div class="header-actions">
+        <button class="btn-header-icon today" onclick="jumpToToday('savings')">今月</button>
+        <button class="btn-header-icon goto" onclick="openGoToModal('savings')">Go To</button>
+      </div>
+    </div>
+    <div class="month-scroll-container" id="pills-savings"></div>
+  </div>
+
+  <!-- ================= 頂部 Header：願望 ================= -->
+  <div class="top-header" id="header-wishlist">
+    <div class="year-row">
+      <div class="header-left-actions">
+        <button class="btn-header-icon-small" onclick="openSidebar()" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <button class="btn-header-icon-small" onclick="undoAction()" aria-label="Undo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button class="btn-header-icon-small" onclick="openResetMenu()" aria-label="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+      <span id="year-wishlist" style="min-width: 60px; text-align: center;"></span>
+      <div class="header-actions">
+        <button class="btn-header-icon today" onclick="jumpToToday('wishlist')">今月</button>
+        <button class="btn-header-icon goto" onclick="openGoToModal('wishlist')">Go To</button>
+      </div>
+    </div>
+    <div class="month-scroll-container" id="pills-wishlist"></div>
+  </div>
+
+  <!-- ================= View 1：日常記帳 ================= -->
+  <div class="main-content" id="budgetView" style="display:flex;">
+    <div class="dashboard-inline" id="mainDashboardCard">
+      <div class="dash-row-mini">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span>預算仲剩</span>
+          <button class="emoji-btn" style="font-size:13px;" onclick="openProgressSettings()">⚙️</button>
+        </div>
+      </div>
+      <div class="dash-val-main tabular" id="remainingValue">$0</div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="remProgressBar"></div></div>
+      <div class="quota-text">已碌卡數: <span class="tabular" id="cardTotalText">0</span> / Quota: <span class="tabular" id="quotaTextVal">0</span></div>
+      <div class="savings-bubble" id="mainSavingsBubble" onclick="switchView('savings')">
+        <span class="savings-bubble-title">草錢</span>
+        <span class="savings-bubble-val tabular" id="savingsValue">$0</span>
+      </div>
+    </div>
+
+    <div class="categories-stack">
+      <div class="category-box" id="cat-income">
+        <div class="category-header income-header" onclick="toggleCategory('income')">
+          <span>Income · 收入</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="emoji-btn" onclick="event.stopPropagation(); addNewItem('income')"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 1v12M1 7h12"/></svg></button>
+            <button class="emoji-btn" onclick="event.stopPropagation(); toggleCatActions('income')">⋯</button>
+            <span class="total-badge tabular" id="totalIncome">$0</span>
+            <span class="col-arrow">▼</span>
+          </div>
+        </div>
+        <div class="item-list" id="incomeList"></div>
+        <div class="category-actions" id="cat-actions-income" style="display:none;">
+          <button class="btn-copy-box" onclick="copyCustomItemsFromLastMonth('income')">Copy 上月</button>
+        </div>
+      </div>
+
+      <div class="category-box" id="cat-variable">
+        <div class="category-header expense-header" onclick="toggleCategory('variable')">
+          <span>Variable · 浮動支出</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="emoji-btn" style="background:var(--bg-sub) !important; padding:3px 6px; border-radius:3px; font-size:11px;" onclick="event.stopPropagation(); openStatisticsModal()">📊</button>
+            <button class="emoji-btn" onclick="event.stopPropagation(); addNewItem('variable')"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 1v12M1 7h12"/></svg></button>
+            <button class="emoji-btn" onclick="event.stopPropagation(); toggleCatActions('variable')">⋯</button>
+            <span class="total-badge tabular" id="totalVariable">$0</span>
+            <span class="col-arrow">▼</span>
+          </div>
+        </div>
+        <div class="item-list" id="variableList"></div>
+        <div class="category-actions" id="cat-actions-variable" style="display:none;">
+          <button class="btn-copy-box" onclick="copyCustomItemsFromLastMonth('variable')">Copy 上月</button>
+        </div>
+      </div>
+
+      <div class="category-box" id="cat-fixed">
+        <div class="category-header expense-header" onclick="toggleCategory('fixed')">
+          <span>Fixed · 固定支出</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="emoji-btn" onclick="event.stopPropagation(); addNewItem('fixed')"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 1v12M1 7h12"/></svg></button>
+            <button class="emoji-btn" onclick="event.stopPropagation(); toggleCatActions('fixed')">⋯</button>
+            <span class="total-badge tabular" id="totalFixed">$0</span>
+            <span class="col-arrow">▼</span>
+          </div>
+        </div>
+        <div class="item-list" id="fixedList"></div>
+        <div class="category-actions" id="cat-actions-fixed" style="display:none;">
+          <button class="btn-copy-box" onclick="copyCustomItemsFromLastMonth('fixed')">Copy 上月</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= View 2：草錢與金庫 ================= -->
+  <div class="main-content" id="savingsView">
+    <div class="wealth-dash-card">
+      <div class="wealth-dash-row">
+        <span style="font-weight:600;">主戶口結餘</span>
+        <input type="text" inputmode="none" class="serif-num" style="width:110px; text-align:right; font-size:18px; font-weight:700; border:none; background:transparent; color:var(--text-main);" id="baseWealthInput" placeholder="0.00" onchange="updateBaseWealth(this.value)" onblur="evalMathInput(this); updateBaseWealth(this.value);">
+      </div>
+      <div class="wealth-dash-row" style="border-top:1px dashed var(--border); padding-top:6px;">
+        <span style="color:var(--sage); font-weight:600;">預測主身家 <span style="font-size:10px; color:var(--text-muted);">(戶口+普通草)</span></span>
+        <span class="wealth-val tabular" style="color:var(--sage);" id="totalWealthValue">0.00</span>
+      </div>
+      <div class="wealth-dash-row" style="border-top:1px dashed var(--border); padding-top:6px;">
+        <span style="font-weight:600;">真正自由閒錢 <span style="font-size:10px; color:var(--text-muted);">(扣除金庫鎖定)</span></span>
+        <span class="wealth-val tabular" id="freeWealthValue">0.00</span>
+      </div>
+      <div class="wealth-dash-row" style="border-top:1px dashed var(--border); padding-top:6px;">
+        <span style="color:var(--terracotta); font-weight:600; display:flex; align-items:center; gap:6px;">
+          LD 金庫
+          <button class="btn-header-icon" style="padding:2px 7px; font-size:10px;" onclick="openTransferLdModal()">提取</button>
+        </span>
+        <input type="text" inputmode="none" class="serif-num" style="width:110px; text-align:right; font-size:18px; font-weight:700; border:none; background:transparent; color:var(--terracotta);" id="totalLdInput" placeholder="0.00" onchange="updateLdBalance(this.value)" onblur="evalMathInput(this); updateLdBalance(this.value)">
+      </div>
+      <div class="wealth-dash-row" style="border-top:1px solid var(--border); padding-top:8px;">
+        <span style="font-family:var(--font-serif-tc); font-weight:700;">總預測資產</span>
+        <span class="wealth-val tabular" style="font-size:20px;" id="grandTotalWealthValue">0.00</span>
+      </div>
+    </div>
+
+    <div id="vaultsDashboardContainer" style="margin-bottom:14px;"></div>
+
+    <div class="tab-container">
+      <button class="tab-btn active" id="sav-tab-btn-timeline" onclick="switchSavingsTab('timeline')">每月草錢</button>
+      <button class="tab-btn" id="sav-tab-btn-projects" onclick="switchSavingsTab('projects')">儲蓄目標</button>
+    </div>
+
+    <div id="savingsTimelineContainer">
+      <div class="savings-filter-group">
+        <button class="btn-toggle-all" onclick="toggleAllSavingsMonths()">↕</button>
+        <button class="filter-btn" id="filter-all" onclick="setSavingsFilter('all')">全部</button>
+        <button class="filter-btn active" id="filter-normal" onclick="setSavingsFilter('normal')">普通草錢</button>
+        <button class="filter-btn" id="filter-ld" onclick="setSavingsFilter('ld')">LD 草錢</button>
+      </div>
+      <div class="category-box" id="savingsMonthsList"></div>
+      <div id="deficitWarningBox" style="display:none; padding: 10px 4px 70px;"></div>
+    </div>
+
+    <div id="savingsProjectsContainer" style="display:none; padding-bottom: 70px;">
+      <button class="modal-btn" style="background:var(--bg-card); margin-bottom:14px; margin-top:0;" onclick="openAddProjectModal()">+ 新增草錢目標</button>
+      <div id="projectsContainer"></div>
+    </div>
+  </div>
+
+  <!-- ================= View 3：願望清單 ================= -->
+  <div class="main-content" id="wishlistView">
+    <div class="wealth-dash-card">
+      <div class="wealth-dash-row" style="color:var(--text-muted);"><span>宜家戶口有</span><span class="serif-num" id="wlDashBaseAcc">$0</span></div>
+      <div class="wealth-dash-row" style="color:var(--sage);"><span>原本預測身家</span><span class="serif-num" id="wlDashBaseWealth">$0</span></div>
+      <div class="wealth-dash-row" id="wlDashSimRow" style="border-top:1px dashed var(--border); padding-top:6px;">
+        <span style="font-weight:700;">買後預測身家</span>
+        <span class="wealth-val tabular" id="wlDashSimWealth">$0</span>
+      </div>
+    </div>
+
+    <button class="modal-btn" style="background:var(--bg-card); margin-bottom:12px; margin-top:0;" onclick="openAddWishlistModal()">+ 新增願望</button>
+
+    <div class="savings-filter-group">
+      <button class="filter-btn active" id="wl-filter-all" onclick="setWishlistFilter('all')">全部</button>
+      <button class="filter-btn" id="wl-filter-normal" onclick="setWishlistFilter('normal')">普通草錢</button>
+      <button class="filter-btn" id="wl-filter-ld" onclick="setWishlistFilter('ld')">LD 草錢</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+      <button class="btn-text btn-text-select" onclick="toggleAllWishlist(true)">全選預測</button>
+      <button class="btn-text btn-text-clear" onclick="toggleAllWishlist(false)">全清預測</button>
+    </div>
+    <div class="item-list" id="wishlistContainer" style="padding-bottom: 84px;"></div>
+  </div>
+
+  <!-- ================= 懸浮記卡數掣 ================= -->
+  <button id="fabLedger" class="fab-btn fab-ledger" onclick="openAddLedgerModal()" aria-label="Record Card">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+  </button>
+
+  <!-- ================= 底部毛玻璃導航 ================= -->
+  <div class="bottom-nav">
+    <button class="nav-item active" id="navBudget" onclick="switchView('budget')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>記帳</span>
+    </button>
+    <button class="nav-item" id="navSavings" onclick="switchView('savings')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12"/><path d="M12 12C12 7 7 4 3 4c0 5 3 8 9 8z"/><path d="M12 12c0-5 5-8 9-8 0 5-3 8-9 8z"/></svg>
+      <span>草錢</span>
+    </button>
+    <button class="nav-item" id="navWishlist" onclick="switchView('wishlist')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>願望</span>
+    </button>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script src="budget.js"></script>
+</body>
+</html>
