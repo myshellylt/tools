@@ -432,3 +432,52 @@ select {
     #customNumpad { position: absolute; max-width: 340px; bottom: auto; top: 50%; left: 50%; transform: translate(-50%, 150%) !important; border-radius: var(--radius); border: 1px solid var(--border); opacity: 0; pointer-events: none; }
     #customNumpad.show { transform: translate(-50%, -50%) !important; opacity: 1; pointer-events: auto; }
 }
+/* ================= ✨ 似舊版微調（字型 / 紅黃綠 / 淺色掣 / 滑動動畫） ================= */
+
+/* 1. 所有銀碼數字轉返乾淨無襯線字體 */
+.serif-num, .dash-val-main, .savings-bubble-val, .wealth-val,
+.total-badge, .item-val-input, #customNumpad .numpad-result, #customNumpad .np-btn-new {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif !important;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0 !important;
+}
+.dash-val-main { font-size: 24px; font-weight: 800; }
+.item-val-input { font-size: 14px; font-weight: 700; }
+.total-badge { font-size: 14px; font-weight: 700; }
+
+/* 2. 還原 Dashboard 綠 / 黃 / 紅底色（低飽和 Kinfolk 調） */
+.dashboard-inline {
+    background: #F2F5F2 !important;
+    border-color: #D5E0D7 !important;
+}
+.dashboard-inline.warning-state {
+    background: #FAF1E2 !important;
+    border-color: #E4C59E !important;
+}
+.dashboard-inline.deficit {
+    background: #FAF0F0 !important;
+    border-color: #E5BDBD !important;
+}
+
+/* 3. 深啡掣全部改淺（似舊版溫柔燕麥杏底 ＋ 啡字） */
+.btn-header-icon.today,
+.fab-ledger,
+.btn-earth-primary,
+#customNumpad .np-btn-confirm {
+    background: #E6DDD0 !important;
+    color: var(--text-main) !important;
+    border-color: #D8CCBC !important;
+}
+.fab-btn { border-color: #D8CCBC !important; }
+.filter-btn.active {
+    background: #FFFFFF !important;
+    color: var(--text-main) !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 2px 6px rgba(74, 55, 40, 0.08);
+}
+
+/* 4. 左右滑動轉月飛入動畫 */
+.slide-in-right { animation: slideInRight 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) !important; }
+.slide-in-left { animation: slideInLeft 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) !important; }
+@keyframes slideInRight { from { transform: translateX(36px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideInLeft { from { transform: translateX(-36px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
