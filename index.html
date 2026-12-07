@@ -5376,6 +5376,152 @@ window.execInstallmentSync = function() {
 }
 
 // ✨ 分期管理執行掣 (Edit)
+  // ================= ⚙️ 分期管理彈窗 (補回) =================
+window.openProjectManageModalForLedger = function(type, index) {
+    syncTempData = { type, index };
+    let item = curData()[type][index];
+    if (!item) return;
+
+    let mMatch = item.name.match(installmentRegex);
+    let baseName = mMatch ? mMatch[1].trim() : item.name.trim();
+    let oldAmt = parseCalculatedValue(item.amount);
+
+    // 收集所有關聯期數
+    let pList = [];
+    Object.keys(appData.years).forEach(y => {
+        for (let m = 1; m <= 12; m++) {
+            ['variable', 'fixed'].forEach(t => {
+                if (!appData.years[y] || !appData.years[y][m]) return;
+                appData.years[y][m][t].forEach(i => {
+                    let im = i.name.match(installmentRegex);
+                    let ib = im ? im[1].trim() : i.name.trim();
+                    if (ib === baseName) pList.push({ y: parseInt(y), m: m, amt: parseCalculatedValue(i.amount) });
+                });
+            });
+        }
+    });
+    pList.sort((a, b) => a.y !== b.y ? a.y - b.y : a.m - b.m);
+    let currentPeriod = 1;
+    pList.forEach((p, idx) => { p.p = idx + 1; if (p.y === displayYear && p.m === currentMonth) currentPeriod = p.p; });
+
+    let totalPer = pList.length || 1;
+    let firstY = pList.length ? pList[0].y : displayYear;
+    let firstM = pList.length ? pList[0].m : currentMonth;
+    window._instMeta = { firstY, firstM, curY: displayYear, curM: currentMonth, currentPeriod, totalPer };
+
+    let minY = Math.min(realCurrentYear - 1, firstY), maxY = Math.max(realCurrentYear + 2, displayYear + 1);
+    let yOpts = '';
+    for (let y = minY; y <= maxY; y++) yOpts += `<option value="${y}" ${y === displayYear ? 'selected' : ''}>${y} 年</option>`;
+    let mOpts = monthNames.map((m, i) => `<option value="${i + 1}" ${i + 1 === currentMonth ? 'selected' : ''}>${m}</option>`).join('');
+
+    let isProj = baseName.startsWith("草錢project:");
+    let projWarn = isProj ? `<div style="font-size:11px; color:#c94a4a; font-weight:800; background:#fcf0f0; padding:6px 10px; border-radius:6px; margin-bottom:12px; text-align:center;">⚠️ 此項目正與儲蓄目標連動，修改或刪除將同步更新。</div>` : '';
+
+    showModal(`
+        <div class="modal-title" style="margin-bottom:4px;">⚙️ 管理分期</div>
+        <p style="text-align:center; font-size:12px; font-weight:800; color:#8a7c72; margin-bottom:14px;">${escapeHTML(baseName)} (${currentPeriod}/${totalPer}) · ${monthNames[currentMonth-1]} ${displayYear}</p>
+        ${projWarn}
+
+        <div class="tab-container" style="margin-bottom:14px;">
+            <button class="tab-btn active" id="inst-tab-edit" onclick="switchInstManageTab('edit')">✏️ 修改</button>
+            <button class="tab-btn" id="inst-tab-delete" onclick="switchInstManageTab('delete')">🗑️ 刪除</button>
+        </div>
+
+        <!-- 修改分頁 -->
+        <div id="inst-sec-edit" style="display:flex; flex-direction:column; flex:1;">
+            <div class="tab-container" style="margin-bottom:12px; width:100%;">
+                <button class="tab-btn active" id="ie-scope-current" onclick="setInstEditScope('current')" style="padding:6px 0;">只改今期</button>
+                <button class="tab-btn" id="ie-scope-future" onclick="setInstEditScope('future')" style="padding:6px 0;">今期及以後</button>
+                <button class="tab-btn" id="ie-scope-all" onclick="setInstEditScope('all')" style="padding:6px 0;">全部重設</button>
+            </div>
+            <input type="hidden" id="instEditScope" value="current">
+
+            <div style="display:flex; gap:8px; margin-bottom:6px;">
+                <select id="instEditAmtMode" style="flex:1;">
+                    <option value="per_month">每期金額</option>
+                    <option value="total" disabled>總額自動除</option>
+                </select>
+                <input type="text" id="instEditAmt" inputmode="decimal" class="modal-input tabular" value="${oldAmt ? formatNumberWithComma(oldAmt) : ''}" placeholder="0" style="flex:1.5; font-size:15px;" onfocus="this.select()" onblur="evalMathInput(this)">
+            </div>
+            <div id="instEditErr" class="error-msg-inline" style="margin-bottom:10px;"></div>
+
+            <div id="instEditExtraBox" style="display:none; background:#fcfaf4; border:1px solid #ebdccb; border-radius:10px; padding:12px; margin-top:8px;">
+                <label style="font-size:11px; font-weight:800; color:#8a7c72; display:block; margin-bottom:6px;">總期數</label>
+                <input type="number" id="instEditTotal" class="modal-input tabular" value="${totalPer}" min="1" max="24" style="margin-bottom:12px;">
+                <label id="instEditStartLabel" style="font-size:11px; font-weight:800; color:#8a7c72; display:block; margin-bottom:6px;">開始月份</label>
+                <div style="display:flex; gap:8px;">
+                    <select id="instEditYear" style="flex:1;">${yOpts}</select>
+                    <select id="instEditMonth" style="flex:1;">${mOpts}</select>
+                </div>
+            </div>
+
+            <div class="modal-2x2-grid">
+                <button class="modal-2x2-btn btn-earth-close" onclick="closeModal()">取消</button>
+                <button class="modal-2x2-btn btn-earth-primary" onclick="execInstallmentEdit()">✅ 儲存修改</button>
+            </div>
+        </div>
+
+        <!-- 刪除分頁 -->
+        <div id="inst-sec-delete" style="display:none; flex-direction:column; flex:1;">
+            <div class="tab-container" style="margin-bottom:12px; width:100%;">
+                <button class="tab-btn active" id="id-scope-current" onclick="setInstDelScope('current')" style="padding:6px 0;">只刪今期</button>
+                <button class="tab-btn" id="id-scope-future" onclick="setInstDelScope('future')" style="padding:6px 0;">今期及以後</button>
+                <button class="tab-btn" id="id-scope-all" onclick="setInstDelScope('all')" style="padding:6px 0;">全部刪除</button>
+            </div>
+            <input type="hidden" id="instDelScope" value="current">
+            <div id="instDelDesc" class="wl-live-preview danger" style="margin-bottom:16px;">將會刪除今期 (${monthNames[currentMonth-1]} ${displayYear})，其餘期數會自動重新編號。</div>
+
+            <div class="modal-2x2-grid">
+                <button class="modal-2x2-btn btn-earth-close" onclick="closeModal()">取消</button>
+                <button class="modal-2x2-btn btn-earth-danger" style="background:#c94a4a; color:#fff;" onclick="execInstallmentDelete()">🗑️ 確定刪除</button>
+            </div>
+        </div>
+    `);
+};
+
+window.switchInstManageTab = function(tab) {
+    document.getElementById('inst-tab-edit').classList.toggle('active', tab === 'edit');
+    document.getElementById('inst-tab-delete').classList.toggle('active', tab === 'delete');
+    document.getElementById('inst-sec-edit').style.display = tab === 'edit' ? 'flex' : 'none';
+    document.getElementById('inst-sec-delete').style.display = tab === 'delete' ? 'flex' : 'none';
+};
+
+window.setInstEditScope = function(scope) {
+    ['current', 'future', 'all'].forEach(s => document.getElementById('ie-scope-' + s).classList.toggle('active', s === scope));
+    document.getElementById('instEditScope').value = scope;
+    let extra = document.getElementById('instEditExtraBox');
+    let modeSel = document.getElementById('instEditAmtMode');
+    let totalOpt = modeSel.querySelector('option[value="total"]');
+    let lbl = document.getElementById('instEditStartLabel');
+    let m = window._instMeta;
+
+    if (scope === 'current') {
+        extra.style.display = 'none';
+        modeSel.value = 'per_month';
+        totalOpt.disabled = true;
+    } else {
+        extra.style.display = 'block';
+        totalOpt.disabled = false;
+        if (scope === 'all') {
+            lbl.innerText = '第 1 期開始月份';
+            document.getElementById('instEditYear').value = m.firstY;
+            document.getElementById('instEditMonth').value = m.firstM;
+        } else {
+            lbl.innerText = `由第 ${m.currentPeriod} 期起嘅開始月份`;
+            document.getElementById('instEditYear').value = m.curY;
+            document.getElementById('instEditMonth').value = m.curM;
+        }
+    }
+};
+
+window.setInstDelScope = function(scope) {
+    ['current', 'future', 'all'].forEach(s => document.getElementById('id-scope-' + s).classList.toggle('active', s === scope));
+    document.getElementById('instDelScope').value = scope;
+    let m = window._instMeta, desc = document.getElementById('instDelDesc');
+    if (scope === 'current') desc.innerText = `將會刪除今期 (${monthNames[m.curM-1]} ${m.curY})，其餘期數會自動重新編號。`;
+    else if (scope === 'future') desc.innerText = `將會刪除第 ${m.currentPeriod} 期至最後第 ${m.totalPer} 期 (共 ${m.totalPer - m.currentPeriod + 1} 期)。`;
+    else desc.innerText = `🚨 將會徹底刪除全部 ${m.totalPer} 期紀錄！`;
+};
 window.execInstallmentEdit = function() {
     let inputVal = document.getElementById('instEditAmt').value;
     let { type, index } = syncTempData; 
