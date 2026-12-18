@@ -88,7 +88,7 @@ select { background: #fff url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="h
 .btn-header-icon.today { background: #ebdccb; color: #5a4b41; }
 .btn-header-icon:active { transform: scale(0.92); opacity: 0.8; }
 .month-scroll-container { display: flex; overflow-x: auto; scroll-behavior: smooth; padding: 4px 12px 10px; gap: 8px; align-items: center; white-space: nowrap; width: 100%; -ms-overflow-style: none; scrollbar-width: none;}
-.month-pill { flex-shrink: 0; padding: 4px 12px; border-radius: 14px; font-size: 12px; font-weight: 700; color: #8a7c72; background: #fcfaf4; border: 1px solid transparent; transition: all 0.2s; cursor: pointer; display: flex; align-items: center; gap: 4px; min-height: 28px;}
+.month-pill { flex-shrink: 0; padding: 3px 12px; border-radius: 14px; font-size: 12px; font-weight: 700; color: #8a7c72; background: #fcfaf4; border: 1px solid transparent; transition: all 0.2s; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; min-height: 36px; }
 .month-pill.active { background: #ffffff; color: #3d3332; font-weight: 800; box-shadow: 0 2px 8px rgba(90,75,65,0.15); transform: scale(1.05); border: 1px solid rgba(0,0,0,0.02); }
 
 /* ================= 底部導航 (削薄版) ================= */
@@ -3187,10 +3187,15 @@ function createPills(containerId, activeYear, activeMonth, onClickCallback) {
         let m = (abs - 1) % 12 + 1;
         const btn = document.createElement('button');
         let activeClass = (y === activeYear && m === activeMonth) ? 'active' : '';
-        let marker = (y === realCurrentYear && m === realCurrentMonth) ? `<span style="font-weight:900; color:#c94a4a;">•</span> ` : '';
-        let monthNameStr = (m === 1 || abs === minKeepAbs) ? `<span style="font-size:10px; color:#a3968e; margin-right:2px;">${y}</span>${monthNames[m-1]}` : monthNames[m-1];
         btn.className = `month-pill ${activeClass}`;
-        btn.innerHTML = `${marker}${monthNameStr}`;
+
+        if (y === baseY && m === baseM) {
+            btn.innerHTML = `<span>📍${monthNames[realCurrentMonth - 1]}</span><span style="font-size:9px; color:#a3968e; font-weight:700; margin-top:1px;">🔮 ${monthNames[m - 1]}</span>`;
+        } else {
+            let yearTag = (m === 1 || abs === minKeepAbs) ? `<span style="font-size:9px; color:#a3968e; font-weight:600;">${y}</span>` : '';
+            btn.innerHTML = `${yearTag}<span>${monthNames[m - 1]}</span>`;
+        }
+
         btn.onclick = () => onClickCallback(y, m, btn);
         container.appendChild(btn);
     }
