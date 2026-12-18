@@ -89,6 +89,7 @@ select { background: #fff url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="h
 .btn-header-icon:active { transform: scale(0.92); opacity: 0.8; }
 .month-scroll-container { display: flex; overflow-x: auto; scroll-behavior: smooth; padding: 4px 12px 10px; gap: 8px; align-items: center; white-space: nowrap; width: 100%; -ms-overflow-style: none; scrollbar-width: none;}
 .month-pill { flex-shrink: 0; padding: 3px 12px; border-radius: 14px; font-size: 12px; font-weight: 700; color: #8a7c72; background: #fcfaf4; border: 1px solid transparent; transition: all 0.2s; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; min-height: 36px; }
+.year-divider { flex-shrink: 0; font-size: 10px; font-weight: 900; color: #a3968e; background: #f4eee3; padding: 4px 6px; border-radius: 8px; writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 1px; user-select: none; }
 .month-pill.active { background: #ffffff; color: #3d3332; font-weight: 800; box-shadow: 0 2px 8px rgba(90,75,65,0.15); transform: scale(1.05); border: 1px solid rgba(0,0,0,0.02); }
 
 /* ================= 底部導航 (削薄版) ================= */
@@ -3173,10 +3174,22 @@ window.pruneOldMonths = function(silent = true) {
 };
   
 // ================= 頂部 Tabs 渲染 =================
+function getPrevYM(y, m) {
+    return m === 1 ? { y: y - 1, m: 12 } : { y: y, m: m - 1 };
+}
+function formatForeseeYM(y, m) {
+    let prev = getPrevYM(y, m);
+    let baseY = (appData.settings && appData.settings.activeYear) ? appData.settings.activeYear : realCurrentYear;
+    let baseM = (appData.settings && appData.settings.activeMonth) ? appData.settings.activeMonth : realCurrentMonth;
+    let pin = (y === baseY && m === baseM) ? '📍 ' : '';
+    return `${pin}${monthNames[prev.m - 1]} 🔮 ${monthNames[m - 1]} ${y}`;
+}
+function formatHeaderYear(y, m) {
+    return m === 1 ? `${y - 1} 🔮 ${y}` : `${y}`;
+}
+
 function createPills(containerId, activeYear, activeMonth, onClickCallback) {
     const container = document.getElementById(containerId); container.innerHTML = '';
-    
-    // ✨ 計算最早顯示月份：本期 (Active Month) 嘅上 1 個月
     let baseY = (appData.settings && appData.settings.activeYear) ? appData.settings.activeYear : realCurrentYear;
     let baseM = (appData.settings && appData.settings.activeMonth) ? appData.settings.activeMonth : realCurrentMonth;
     let minKeepAbs = (baseY * 12 + baseM) - 1;
@@ -3185,17 +3198,21 @@ function createPills(containerId, activeYear, activeMonth, onClickCallback) {
     for (let abs = minKeepAbs; abs <= maxShowAbs; abs++) {
         let y = Math.floor((abs - 1) / 12);
         let m = (abs - 1) % 12 + 1;
-        const btn = document.createElement('button');
-        let activeClass = (y === activeYear && m === activeMonth) ? 'active' : '';
-        btn.className = `month-pill ${activeClass}`;
 
-        if (y === baseY && m === baseM) {
-            btn.innerHTML = `<span>📍${monthNames[realCurrentMonth - 1]}</span><span style="font-size:9px; color:#a3968e; font-weight:700; margin-top:1px;">🔮 ${monthNames[m - 1]}</span>`;
-        } else {
-            let yearTag = (m === 1 || abs === minKeepAbs) ? `<span style="font-size:9px; color:#a3968e; font-weight:600;">${y}</span>` : '';
-            btn.innerHTML = `${yearTag}<span>${monthNames[m - 1]}</span>`;
+        // ✨ 跨年／開頭插入直身年份分隔牌
+        if (m === 1 || abs === minKeepAbs) {
+            const div = document.createElement('div');
+            div.className = 'year-divider';
+            div.innerText = y;
+            container.appendChild(div);
         }
 
+        const btn = document.createElement('button');
+        let activeClass = (y === activeYear && m === activeMonth) ? 'active' : '';
+        let prev = getPrevYM(y, m);
+        let isBase = (y === baseY && m === baseM);
+        btn.className = `month-pill ${activeClass}`;
+        btn.innerHTML = `<span>${isBase ? '📍' : ''}${monthNames[prev.m - 1]}</span><span style="font-size:9px; color:#a3968e; font-weight:700; margin-top:1px;">🔮 ${monthNames[m - 1]}</span>`;
         btn.onclick = () => onClickCallback(y, m, btn);
         container.appendChild(btn);
     }
@@ -3203,9 +3220,9 @@ function createPills(containerId, activeYear, activeMonth, onClickCallback) {
 }
 
 function renderAllHeaders() {
-    document.getElementById('year-budget').innerText = `${displayYear}`; 
-    document.getElementById('year-savings').innerText = `${wealthData.asAtYear}`; 
-    document.getElementById('year-wishlist').innerText = `${wlAsAtYear}`;
+    document.getElementById('year-budget').innerText = formatHeaderYear(displayYear, currentMonth);
+    document.getElementById('year-savings').innerText = formatHeaderYear(wealthData.asAtYear, wealthData.asAtMonth);
+    document.getElementById('year-wishlist').innerText = formatHeaderYear(wlAsAtYear, wlAsAtMonth);
     createPills('pills-budget', displayYear, currentMonth, (y, m, btn) => { displayYear = y; currentMonth = m; saveToStorage(); initYear(displayYear); switchView('budget'); btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); });
     createPills('pills-savings', wealthData.asAtYear, wealthData.asAtMonth, (y, m, btn) => { wealthData.asAtYear = y; wealthData.asAtMonth = m; wlAsAtYear = y; wlAsAtMonth = m; saveToStorage(); renderAllViews(); btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); });
     createPills('pills-wishlist', wlAsAtYear, wlAsAtMonth, (y, m, btn) => { wlAsAtYear = y; wlAsAtMonth = m; wealthData.asAtYear = y; wealthData.asAtMonth = m; renderAllViews(); btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); });
@@ -3247,7 +3264,7 @@ window.openGoToModal = function(mode) {
         let y = Math.floor((abs - 1) / 12);
         let m = (abs - 1) % 12 + 1;
         let selected = (y === curY && m === curM) ? 'selected' : '';
-        ymOpts += `<option value="${y}_${m}" ${selected}>${monthNames[m-1]} ${y}</option>`;
+        ymOpts += `<option value="${y}_${m}" ${selected}>${formatForeseeYM(y, m)}</option>`;
     }
 
     showModal(`<div class="modal-title" style="margin-bottom:16px;">🔍 Go To</div><div style="margin-bottom:20px;"><select id="gotoYM" class="modal-select" style="width:100%; text-align:center;">${ymOpts}</select></div><div class="modal-2x2-grid" style="margin-top:0;"><button class="modal-2x2-btn btn-earth-close" onclick="closeModal()">取消</button><button class="modal-2x2-btn btn-earth-primary" onclick="execGoTo('${mode}')">🚀 跳轉</button></div>`);
@@ -3698,7 +3715,7 @@ window.setLedgerYM = function(y, m) {
     if (!sel) return;
     let val = `${y}_${m}`;
     if (!Array.from(sel.options).some(o => o.value === val)) {
-        sel.add(new Option(`${monthNames[m-1]} ${y}`, val));
+        sel.add(new Option(formatForeseeYM(y, m), val));
     }
     sel.value = val;
 };
@@ -3879,7 +3896,7 @@ window.openAddLedgerModal = function(fromStatement = false, editId = null) {
         let y = Math.floor((abs - 1) / 12);
         let m = (abs - 1) % 12 + 1;
         let selected = (y === preYear && m === preMonth) ? 'selected' : '';
-        ymOpts += `<option value="${y}_${m}" ${selected}>${monthNames[m-1]} ${y}</option>`;
+        ymOpts += `<option value="${y}_${m}" ${selected}>${formatForeseeYM(y, m)}</option>`;
     }
     let displayDate = formatDateStr(isoDate);
     
@@ -4736,7 +4753,7 @@ window.setTransferYM = function(y, m) {
     if (!sel) return;
     let val = `${y}_${m}`;
     if (!Array.from(sel.options).some(o => o.value === val)) {
-        sel.add(new Option(`${monthNames[m-1]} ${y}`, val));
+        sel.add(new Option(formatForeseeYM(y, m), val));
     }
     sel.value = val;
 };
@@ -4789,7 +4806,7 @@ window.openTransferToCardModal = function(type, index) {
     for (let abs = minAbs; abs <= maxAbs; abs++) {
         let y = Math.floor((abs - 1) / 12);
         let m = (abs - 1) % 12 + 1;
-        ymOpts += `<option value="${y}_${m}">${monthNames[m-1]} ${y}</option>`;
+        ymOpts += `<option value="${y}_${m}">${formatForeseeYM(y, m)}</option>`;
     }
 
     showModal(`
