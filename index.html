@@ -555,7 +555,6 @@ span[style*="background"] {
 <!-- ✨ 將原本嘅 app 預設隱藏 (display: none) -->
 <div id="app" style="display: none;">
   
-<div id="app">
   <div id="sidebarModal" class="sidebar-overlay" onclick="closeSidebar()">
       <div class="sidebar-menu" onclick="event.stopPropagation()">
           <div style="padding:0 24px 20px; font-size:22px; font-weight:900; color:#5a4b41; border-bottom:2px solid #ebdccb; margin-bottom:10px;">Menu</div>
@@ -843,12 +842,7 @@ span[style*="background"] {
     <div id="propertyContainer" style="padding-bottom: 80px;"></div>
   </div>
 
-      <script>
-          
-      </script>
-  </div>
-  
-  <!-- ========================================== -->
+        <!-- ========================================== -->
   <!-- 📦 存貨管家 (INVENTORY APP) 完美嵌入區塊 -->
   <!-- ========================================== -->
   <div id="invAppWrapper" class="inv-app" style="display:none; flex-direction:column; height:100%; width:100%; background:#f2f6f3; position:absolute; top:0; left:0; z-index:45; overflow:hidden;">
@@ -2430,7 +2424,7 @@ window.openResetMenu = function() {
     let tplStatus = appData.customTemplate ? `<span style="color:#6B8E75;">✅ 專屬範本 (來自 ${monthNames[appData.customTemplate.sourceMonth-1]} ${appData.customTemplate.sourceYear})</span>` : `<span style="color:#8a7c72;">Default setting</span>`;
     let tplActions = appData.customTemplate ? `<button class="modal-btn" style="background:#f4eee3; color:#5a4b41; flex:1; margin:0; padding:8px 4px;" onclick="previewTemplate()">👀 預覽</button><button class="modal-btn" style="background:#fcf0f0; color:#c94a4a; flex:0.4; margin:0; padding:8px 4px;" onclick="clearCustomTemplate()">🗑️</button>` : `<button class="modal-btn" style="background:#f4eee3; color:#5a4b41; flex:1; margin:0; padding:8px 4px;" onclick="previewTemplate()">👀 Preview</button>`;
     let yOpts = ''; for(let y = realCurrentYear - 1; y <= realCurrentYear + 1; y++) { yOpts += `<option value="${y}" ${y === displayYear ? 'selected' : ''}>${y}</option>`; }
-    let mOpts = monthNames.map((m, i) => `<option value="${i+1}" ${i+1 === currentMonth ? 'selected' : ''}>${m}</option>`).join('');
+    let mOpts = monthNames.map((m, i) => `<option value="${i+1}" ${i+1 === currentMonth ? 'selected' : ''}>${formatForeseeM(i+1)}</option>`).join('');
 
     showModal(`
         <div class="modal-title">⚙️ 設定與管理</div>
@@ -3183,6 +3177,11 @@ function formatForeseeYM(y, m) {
     let baseM = (appData.settings && appData.settings.activeMonth) ? appData.settings.activeMonth : realCurrentMonth;
     let pin = (y === baseY && m === baseM) ? '📍 ' : '';
     return `${pin}${monthNames[prev.m - 1]} 🔮 ${monthNames[m - 1]} ${y}`;
+}
+
+  function formatForeseeM(m) {
+    let prevM = m === 1 ? 12 : m - 1;
+    return `${monthNames[prevM - 1]} 🔮 ${monthNames[m - 1]}`;
 }
 function formatHeaderYear(y, m) {
     return m === 1 ? `${y - 1} 🔮 ${y}` : `${y}`;
@@ -5301,7 +5300,7 @@ window.openSpecificMonthsSyncModal = function() {
     // ✨ 生產 Dropdown 嘅月份 Option，自動揀中「今個月」
     let baseMonthOpts = monthNames.map((m, i) => {
         let isCurrent = (i + 1 === currentMonth);
-        return `<option value="${i + 1}" ${isCurrent ? 'selected' : ''}>🗓️ ${m} ${isCurrent ? '(本月)' : ''}</option>`;
+        return `<option value="${i + 1}" ${isCurrent ? 'selected' : ''}>🗓️ ${formatForeseeM(i + 1)} ${isCurrent ? '(本月)' : ''}</option>`;
     }).join('');
 
     // ✨ 智能連 Tick 介面
@@ -5434,7 +5433,7 @@ window.openProjectManageModalForLedger = function(type, index) {
     let minY = Math.min(realCurrentYear - 1, firstY), maxY = Math.max(realCurrentYear + 2, displayYear + 1);
     let yOpts = '';
     for (let y = minY; y <= maxY; y++) yOpts += `<option value="${y}" ${y === displayYear ? 'selected' : ''}>${y} 年</option>`;
-    let mOpts = monthNames.map((m, i) => `<option value="${i + 1}" ${i + 1 === currentMonth ? 'selected' : ''}>${m}</option>`).join('');
+    let mOpts = monthNames.map((m, i) => `<option value="${i + 1}" ${i + 1 === currentMonth ? 'selected' : ''}>${formatForeseeM(i + 1)}</option>`).join('');
 
     let isProj = baseName.startsWith("草錢project:");
     let projWarn = isProj ? `<div style="font-size:11px; color:#c94a4a; font-weight:800; background:#fcf0f0; padding:6px 10px; border-radius:6px; margin-bottom:12px; text-align:center;">⚠️ 此項目正與儲蓄目標連動，修改或刪除將同步更新。</div>` : '';
@@ -5907,7 +5906,7 @@ window.toggleQuickAddInput = function() {
 // ✨ 新增目標 (支援智能拆字)
 window.openAddProjectModal = function() {
     let pName = "", pAmt = "", pStartY = displayYear, pStartM = currentMonth, pTargetY = "", pTargetM = "", pMode = "total", pSynced = false, pQuickAdd = false, pDefAmt = "";
-    let mOpts = monthNames.map((m,i) => `<option value="${i+1}">${m}</option>`);
+    let mOpts = monthNames.map((m,i) => `<option value="${i+1}">${formatForeseeM(i+1)}</option>`);
     let yOpts = [realCurrentYear, realCurrentYear + 1].map(y => `<option value="${y}">${y} 年</option>`);
     const buildSelect = (opts, val, emptyOpt = "") => {
         let options = emptyOpt ? `<option value="">${emptyOpt}</option>` : "";
@@ -6099,7 +6098,7 @@ window.openProjectManageModal = function(id, startTab = 'details') {
     `;
 
     // Edit Tab (Settings)
-    let mOpts = monthNames.map((m,i) => `<option value="${i+1}">${m}</option>`);
+    let mOpts = monthNames.map((m,i) => `<option value="${i+1}">${formatForeseeM(i+1)}</option>`);
     let yOpts = [realCurrentYear, realCurrentYear + 1].map(y => `<option value="${y}">${y} 年</option>`);
     const buildSelect = (opts, val, emptyOpt = "") => {
         let options = emptyOpt ? `<option value="">${emptyOpt}</option>` : "";
@@ -6758,7 +6757,7 @@ window.toggleAllWishlist = function(state) { appData.wishlist.forEach(i => i.isS
 
 // ✨ 加入 Wishlist (支援智能拆字)
 window.openAddWishlistModal = function() {
-    let mOpts = monthNames.map((m,i) => `<option value="${i+1}" ${i+1===currentMonth?'selected':''}>${m}</option>`).join('');
+    let mOpts = monthNames.map((m,i) => `<option value="${i+1}" ${i+1===currentMonth?'selected':''}>${formatForeseeM(i+1)}</option>`).join('');
     let groupNames = [...new Set(appData.wishlist.map(i => i.group).filter(Boolean))]; 
     let tagsHtml = groupNames.map(g => `<span class="unalloc-tag" style="cursor:pointer;" onclick="document.getElementById('nwlGroup').value='${escapeHTML(g)}'">${escapeHTML(g)}</span>`).join('');
     let html = `<div class="modal-title" style="margin-bottom:16px;">✨ 加入 Wishlist</div><div id="nwlWarningBox"></div>
@@ -6871,7 +6870,7 @@ window.renderWishlistDetailsHtml = function(item, targetAsAtAbs) {
         let y = Math.floor((abs - 1) / 12);
         let m = (abs - 1) % 12 + 1;
         let selected = abs === targetAsAtAbs ? 'selected' : '';
-        optionsHtml += `<option value="${abs}" ${selected}>${monthNames[m-1]} ${y}</option>`;
+        optionsHtml += `<option value="${abs}" ${selected}>${formatForeseeYM(y, m)}</option>`;
     }
 
     let asAtSelectHtml = `<select class="as-at-select" style="padding:0 12px 0 2px; font-size:12px; font-weight:800; background:transparent url('data:image/svg+xml;charset=US-ASCII,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%228%22 height=%228%22 viewBox=%220 0 24 24%22 fill=%22%23a3968e%22><path d=%22M7 10l5 5 5-5z%22/></svg>') no-repeat right center; background-size:8px; border:none; border-bottom:1px dashed #a3968e; color:#5a4b41; margin:0 4px; appearance:none; -webkit-appearance:none; border-radius:0; min-height:0; cursor:pointer;" onchange="updateDetailsTabAsAt('${item.id}', this.value)">${optionsHtml}</select>`;
@@ -6941,7 +6940,7 @@ window.openWishlistManageModal = function(id, startTab = 'details', customAsAt =
         <div id="ewlAmtErr" class="error-msg-inline" style="margin-bottom:12px;"></div>
         <div style="display:flex; gap:10px; margin-bottom:12px;">
             <input type="number" id="ewlPer" class="modal-input tabular" value="${item.installments}" placeholder="期數" style="flex:1;" onfocus="this.select()">
-            <select id="ewlMonth" class="modal-select" style="flex:1;">${monthNames.map((m,i) => `<option value="${i+1}" ${i+1 === item.startMonth ? 'selected':''}>${m}</option>`).join('')}</select>
+            <select id="ewlMonth" class="modal-select" style="flex:1;">${monthNames.map((m,i) => `<option value="${i+1}" ${i+1 === item.startMonth ? 'selected':''}>${formatForeseeM(i+1)}</option>`).join('')}</select>
         </div>
         <div class="modal-2x2-grid" style="margin-top:auto !important; padding-top:16px;">
             <button class="modal-2x2-btn btn-earth-danger" style="background:#fcf0f0; color:#c94a4a; border:none;" onclick="deleteWishlistItem('${id}')">🗑️ 刪除願望</button>
@@ -7010,7 +7009,8 @@ window.handleBuyWishlist = function(id) {
     if (shortfall <= 0) {
         customConfirm(`🎉 恭喜！已經儲夠 $${formatNumberWithComma(targetTotal)}！<br>確定要購買並將此願望結案嗎？`, () => { takeSnapshot(); appData.wishlist = appData.wishlist.filter(i => i.id !== id); saveToStorage(); renderAllViews(); closeModal(); showToast('🎉 結案！');});
     } else {
-        let mOpts = monthNames.map((m,i) => `<option value="${i+1}" ${i+1===currentMonth?'selected':''}>${m}</option>`).join(''); let yOpts = [displayYear-1, displayYear, displayYear+1, displayYear+2].map(y => `<option value="${y}" ${y===displayYear?'selected':''}>${y} 年</option>`).join('');
+        let mOpts = monthNames.map((m,i) => `<option value="${i+1}" ${i+1===currentMonth?'selected':''}>${formatForeseeM(i+1)}</option>`).join('');
+      let yOpts = [displayYear-1, displayYear, displayYear+1, displayYear+2].map(y => `<option value="${y}" ${y===displayYear?'selected':''}>${y} 年</option>`).join('');
         let promptHtml = `<div class="modal-title">🛍️ 決定提早買</div><p style="text-align:center; font-size:14px; color:#5a4b41; margin-bottom:16px;">仲未儲夠喎（差 <span style="color:#c94a4a; font-weight:900;">$${formatNumberWithComma(shortfall)}</span>）！<br><br>差額將會自動加落你指定月份嘅【Variable Expense】。</p><div style="display:flex; gap:10px; margin-bottom:20px;"><select id="buyEarlyYear" class="modal-select" style="flex:1;">${yOpts}</select><select id="buyEarlyMonth" class="modal-select" style="flex:1;">${mOpts}</select></div><div class="modal-2x2-grid" style="margin-top:0;"><button class="modal-2x2-btn btn-earth-close" onclick="closeAlertModal()">取消</button><button class="modal-2x2-btn btn-earth-primary" onclick="execBuyEarly('${id}', ${shortfall})">確定</button></div>`;
         showAlertModal(promptHtml);
     }
@@ -8317,47 +8317,7 @@ window.deleteVault = function(vid, fromManage = false) {
     });
 }
 
-// 4. 處理入錢/扣錢
-window.openVaultTransact = function(vid, type) {
-    let isDeduct = type === 'deduct';
-    let title = isDeduct ? '💸 金庫扣錢/找數' : '📥 手動入錢';
-    let placeholderNote = isDeduct ? '例如: 交保費' : '例如: 額外存入';
-    
-    showModal(`
-        <div class="modal-title">${title}</div>
-        <label style="font-size:11px; font-weight:800; color:#8a7c72; margin-bottom:4px; display:block;">金額</label>
-        <input type="text" inputmode="decimal" id="vTransAmt" class="modal-input tabular" placeholder="0" style="margin-bottom:12px; font-size:24px; height:50px; font-weight:900; color:${isDeduct?'#b84a4a':'#6B8E75'};" onfocus="this.select()" oninput="getValidNumber(this.value, 'vTransErr')" onblur="evalMathInput(this)">
-        <div id="vTransErr" class="error-msg-inline" style="margin-bottom:8px;"></div>
-        
-        <label style="font-size:11px; font-weight:800; color:#8a7c72; margin-bottom:4px; display:block;">備註 (買咗/交咗咩？)</label>
-        <input type="text" id="vTransNote" class="modal-input" placeholder="${placeholderNote}" style="margin-bottom:16px;">
-        
-        <div class="modal-2x2-grid" style="margin-top:auto !important;">
-            <button class="modal-2x2-btn btn-earth-close" onclick="openVaultDetails('${vid}')">返回</button>
-            <button class="modal-2x2-btn btn-earth-primary" style="${isDeduct ? 'background:#b84a4a; color:#fff;' : ''}" onclick="execVaultTransact('${vid}', ${isDeduct})">💾 確認</button>
-        </div>
-    `);
-}
-
-window.execVaultTransact = function(vid, isDeduct) {
-    let v = appData.vaults.find(x => x.id === vid);
-    let amtStr = document.getElementById('vTransAmt').value;
-    let amt = getValidNumber(amtStr, 'vTransErr');
-    let note = document.getElementById('vTransNote').value.trim() || (isDeduct ? '提款/找數' : '手動存款');
-    
-    if (amt === null || amt <= 0) return customAlert('請輸入有效金額！');
-    
-    takeSnapshot();
-    let finalAmt = isDeduct ? -Math.abs(amt) : Math.abs(amt);
-    let today = new Date(); let dateStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-    
-    if(!v.history) v.history = [];
-    v.history.push({ id: 'vh_'+Date.now(), date: dateStr, amt: finalAmt, note: note });
-    
-    saveToStorage(); renderVaultsDashboard(); openVaultDetails(vid); showToast(isDeduct ? '💸 已從金庫扣數' : '📥 成功存入金庫');
-}
-
-window.closeVault = function(vid) {
+  window.closeVault = function(vid) {
     let v = appData.vaults.find(x => x.id === vid);
     if(v.balance > 0) return customAlert('⚠️ 請先將餘額提取或清零，先可以結案關閉金庫！');
     customConfirm(`確定要將「${escapeHTML(v.name)}」歸檔封存？\n(關閉後將不會顯示喺主頁)`, () => {
