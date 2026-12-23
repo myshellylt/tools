@@ -3114,16 +3114,17 @@ let savedMainDisplay = savedMainRaw === '' ? '' : (savedMainParsed !== null ? fo
 let mainExtraHtml = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; padding-top:8px; border-top:1px dashed #ebdccb;">
         <span style="font-size:13px; font-weight:800; color:#5a4b41; white-space:nowrap;">現時主戶口有</span>
-        <input type="text" inputmode="decimal" id="ovMainActualInput" class="modal-input tabular" placeholder="輸入金額" value="${savedMainDisplay}" style="width:130px; text-align:right; font-size:14px; font-weight:800; min-height:32px; padding:4px 8px; flex-shrink:0;" onfocus="this.select()" oninput="calcOverviewMainDiff(this.value, ${mainTotal})" onchange="saveOverviewMainActual(this.value, ${mainTotal})">
+        <input type="text" inputmode="none" id="ovMainActualInput" class="modal-input tabular" placeholder="輸入金額" value="${savedMainDisplay}" style="width:130px; text-align:right; font-size:14px; font-weight:800; min-height:32px; padding:4px 8px; flex-shrink:0; cursor:pointer;" onfocus="this.select()" oninput="calcOverviewMainDiff(this.value, ${mainTotal})" onchange="saveOverviewMainActual(this.value, ${mainTotal})">
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:900; color:#5a4b41; margin-top:8px; padding:6px 12px; background:#fcfaf4; border:1px dashed #ebdccb; border-radius:8px;">
-        <span>相差</span>
+        <span>轉</span>
         <span id="ovMainDiff" class="tabular">${formatOverviewMainDiffHtml(savedMainRaw, mainTotal)}</span>
     </div>`;
+
     showModal(`
         <div class="modal-title" style="margin-bottom:4px;">🏦 轉帳 Overview</div>
         <p style="text-align:center; font-size:12px; font-weight:800; color:#8a7c72; margin-bottom:16px;">${displayYear} 年 ${monthNames[currentMonth-1]} 出糧 Checklist (一剔同步主頁)</p>
-        <div style="flex:1; min-height:0; overflow-y:auto; padding:2px; margin-bottom:16px;">
+        <div class="modal-scroll-area" style="flex:1; min-height:0; overflow-y:auto; padding:2px; margin-bottom:16px;">
             ${renderGroup('🏦 轉去 HSBC One (儲蓄)', html1, hsbcTotal, '#527a5d')}
             ${renderGroup('🏠 轉去 730 (供樓)', html2, acc730Total, '#d07746')}
             ${renderGroup('💳 找卡數 (各卡獨立)', html3, cardsTotal, '#b84a4a')}
@@ -7404,7 +7405,7 @@ let npIsFirstKey = true;
 // ✨ 建立一個白名單：只有呢啲「銀碼格」先會觸發 Numpad
 function isAmountField(el) {
     return el.tagName === 'INPUT' && !el.hasAttribute('readonly') && 
-           (el.id === 'gsbAmt' || el.id === 'baseWealthInput' || el.id === 'totalLdInput' || el.id === 'ldTransferAmt' ||
+           (el.id === 'gsbAmt' || el.id === 'baseWealthInput' || el.id === 'totalLdInput' || el.id === 'ldTransferAmt' || el.id === 'ovMainActualInput' ||
             el.id.includes('ldgAmt') || el.id.includes('Proj') || 
             el.id.includes('wlAmt') || el.classList.contains('item-val-input') || 
             el.id.includes('quickPropAmt') || el.classList.contains('prop-val-input'));
@@ -7462,7 +7463,10 @@ function openCustomNumpad(inputEl) {
     } else if (inputEl.id === 'ldTransferAmt') {
         itemName = "🏦 提取至戶口";
         prefix = "輸入金額";
-    } else if (inputEl.id.includes('ldgAmt')) {
+    } else if (inputEl.id === 'ovMainActualInput') {
+        itemName = "現時主戶口有";
+        prefix = "輸入金額";
+        } else if (inputEl.id.includes('ldgAmt')) {
         itemName = document.getElementById('ldgName') ? document.getElementById('ldgName').value.replace(/^[\p{Emoji}\s]+/u, '').trim() : "卡數";
         prefix = "記緊卡數";
     } else if (inputEl.id.includes('quickPropAmt')) {
