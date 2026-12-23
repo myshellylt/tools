@@ -2961,11 +2961,11 @@ window.toggleOverviewCardPaid = function(cName) {
     if (val === null) return `<span style="color:#c94a4a; font-size:12px;">算式錯誤</span>`;
     let diff = val - mainTotal;
     if (Math.abs(diff) < 0.01) {
-        return `<span style="color:#6B8E75;">$0.00 (啱啱好)</span>`;
+        return `<span style="color:#6B8E75;">$0.00</span>`;
     } else if (diff > 0) {
-        return `<span style="color:#6B8E75;">+$${formatNumberWithComma(diff)} (多咗)</span>`;
+        return `<span style="color:#6B8E75;">$${formatNumberWithComma(diff)}</span>`;
     } else {
-        return `<span style="color:#c94a4a;">-$${formatNumberWithComma(Math.abs(diff))} (仲差)</span>`;
+        return `<span style="color:#c94a4a;">-$${formatNumberWithComma(Math.abs(diff))}</span>`;
     }
 };
 
