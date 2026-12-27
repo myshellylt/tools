@@ -2407,6 +2407,8 @@ if (pruneOldMonths(true)) saveToStorage();
 }
 
 function saveToStorage() { 
+    if (typeof syncAllAutoSavings === 'function') syncAllAutoSavings();
+    appData.lastModified = Date.now();
     // ✨ 新增：每次 Save 都打上最新嘅時間印記
     appData.lastModified = Date.now(); 
     wealthData.lastModified = Date.now();
@@ -3873,6 +3875,7 @@ function updateAutoCardSum() {
             if(appData.years[y][m] && appData.years[y][m].variable) { let cItem = appData.years[y][m].variable.find(i => i.name === "💳 卡數"); if (cItem) { cItem.amount = mTotal === 0 ? "" : formatNumberWithComma(mTotal); } }
         }
     }
+    if (typeof syncAllAutoSavings === 'function') syncAllAutoSavings();
 }
 
 window.setCardBalance = function(month, cardName, closeAfter = false) { 
@@ -4495,7 +4498,8 @@ window.toggleItemActions = function(id) { let el = document.getElementById('acti
 
 function renderLists() { 
     let monthData = curData(); if (!monthData) return; 
-    renderCategoryList('income', monthData.income, 'incomeList'); 
+    if (typeof syncAutoSavingForMonth === 'function') syncAutoSavingForMonth(displayYear, currentMonth);
+    renderCategoryList('income', monthData.income, 'incomeList');
     renderCategoryList('variable', monthData.variable, 'variableList'); 
     renderCategoryList('fixed', monthData.fixed, 'fixedList'); 
     refreshData(); 
@@ -6499,6 +6503,7 @@ function toggleSavingsMonthCollapse(key) { collapsedSavingsMonths[key] = !collap
 function toggleSavingsMonthCollapse(key) { collapsedSavingsMonths[key] = !collapsedSavingsMonths[key]; renderSavingsView(); }
 
 function renderSavingsView() {
+    if (typeof syncAllAutoSavings === 'function') syncAllAutoSavings();
     renderProjects();
   if (window.renderVaultsDashboard) renderVaultsDashboard();
     let baseWealthNum = parseCalculatedValue(wealthData.baseWealth); 
@@ -6867,6 +6872,7 @@ window.deleteAdjustment = function(y, m, idx) { takeSnapshot(); wealthData.years
 window.toggleWlGroup = function(groupName) { collapsedWlGroups[groupName] = !collapsedWlGroups[groupName]; renderWishlistView(); }
 
 function renderWishlistView() {
+    if (typeof syncAllAutoSavings === 'function') syncAllAutoSavings();
     let baseWealthNum = parseCalculatedValue(wealthData.baseWealth); document.getElementById('wlDashBaseAcc').innerText = formatMoney(baseWealthNum);
     let totalSaved = calculateRealTotalSaved(wlAsAtYear, wlAsAtMonth, wishlistFilter); let projectedWealth = baseWealthNum + totalSaved; document.getElementById('wlDashBaseWealth').innerText = formatMoney(projectedWealth);
     let listHtml = ''; let totalWlCost = 0; if(appData.wishlist.length === 0) listHtml = `<div class="empty-state" style="margin-top:12px;">📝 仲未有願望... 撳上面 ➕ 加返個啦！</div>`;
@@ -7649,27 +7655,93 @@ let authCurrentInput = "";
 let authLastActiveTime = Date.now();
 const LOCK_TIMEOUT_MS = 10 * 60 * 1000; 
 
-// ✨ 雲端下載大腦 (靜音背景版)
-// ✨ 雲端下載大腦 (終極防 Cache ＋ 時間戳護城河版)
+// ================= 💰 自動草錢 (預算仲剩固定留 $1,000) =================
+function getAutoSaveBuffer() {
+    if (appData.settings && appData.settings.autoSaveBuffer !== undefined) {
+        return appData.settings.autoSaveBuffer;
+    }
+    return 1000;
+}
+
+function syncAutoSavingForMonth(y, m) {
+    if (!appData.years[y] || !appData.years[y][m]) return false;
+    let activeY = (appData.settings && appData.settings.activeYear) ? appData.settings.activeYear : realCurrentYear;
+    let activeM = (appData.settings && appData.settings.activeMonth) ? appData.settings.activeMonth : realCurrentMonth;
+    if ((parseInt(y) * 12 + parseInt(m)) < (activeY * 12 + activeM)) return false;
+
+    let md = appData.years[y][m];
+    if (!md.variable || md.disableAutoSave) return false;
+    let savingItem = md.variable.find(i => i.name === "🐷 草錢");
+    if (!savingItem || savingItem.isTransferred) return false;
+
+    let inc = (md.income || []).reduce((s, i) => s + parseCalculatedValue(i.amount), 0);
+    let fix = (md.fixed || []).reduce((s, i) => (i.vaultId && i.vaultAction === 'deduct') ? s : s + parseCalculatedValue(i.amount), 0);
+    let otherVar = md.variable.reduce((s, i) => {
+        if (i.name === "🐷 草錢") return s;
+        if (i.vaultId && i.vaultAction === 'deduct') return s;
+        return s + parseCalculatedValue(i.amount);
+    }, 0);
+
+    let target = Math.max(0, Math.round((inc - fix - otherVar - getAutoSaveBuffer()) * 100) / 100);
+    let newStr = formatNumberWithComma(target);
+    if (savingItem.amount !== newStr) {
+        savingItem.amount = newStr;
+        return true;
+    }
+    return false;
+}
+
+function syncAllAutoSavings() {
+    let changed = false;
+    Object.keys(appData.years || {}).forEach(y => {
+        for (let m = 1; m <= 12; m++) {
+            if (syncAutoSavingForMonth(parseInt(y), m)) changed = true;
+        }
+    });
+    return changed;
+}
+
+// ================= 🚀 一次性批量寫入 (以「當月」大字為準) =================
 function runJan2027Batch() {
     if (!appData.settings) appData.settings = {};
-    if (appData.settings.batchJan2027Applied) return false;
+    if (appData.settings.batchJan2027V2Applied) return false;
 
     takeSnapshot();
     initYear(2027);
     initYear(2028);
 
-    // 1. Gov 人工 $25,764 (Jan 2027 - Aug 2027)
-    for (let m = 1; m <= 8; m++) {
-        let md = appData.years[2027] && appData.years[2027][m];
+    // 先清走上一版錯擺落「月+1」嘅項目 (如已跑過 v1)
+    if (appData.years[2027][1]) {
+        appData.years[2027][1].variable = appData.years[2027][1].variable.filter(
+            i => !i.name.includes('泰國') && !i.name.toLowerCase().includes('buffet') && !i.name.toLowerCase().includes('density')
+        );
+    }
+    for (let m = 1; m <= 2; m++) {
+        if (appData.years[2027][m]) {
+            appData.years[2027][m].variable = appData.years[2027][m].variable.filter(
+                i => !i.name.toLowerCase().includes('blute')
+            );
+        }
+    }
+    for (let m = 1; m <= 6; m++) {
+        if (appData.years[2027][m]) {
+            appData.years[2027][m].variable = appData.years[2027][m].variable.filter(
+                i => !i.name.toLowerCase().includes('density')
+            );
+        }
+    }
+
+    // 1. Gov 人工 $25,764：Dec 🔮 Jan 2027 (2027/1) 至 Aug 🔮 Sep 2027 (2027/9)
+    for (let m = 1; m <= 9; m++) {
+        let md = appData.years[2027][m];
         if (!md) continue;
         let gov = md.income.find(i => i.name.toLowerCase().includes('gov'));
         if (gov) gov.amount = "25,764.00";
         else md.income.push({ id: generateId(), name: "🏢 Gov 人工", amount: "25,764.00" });
     }
 
-    // 2. Variable 加 Blute $3,300 (Feb 2027 - Dec 2028；想只加到 Dec 2027 就改 2028 做 2027)
-    for (let abs = 2027 * 12 + 2; abs <= 2028 * 12 + 12; abs++) {
+    // 2. Variable 加 Blute $3,300：當月 Feb (2027/3 = Feb 🔮 Mar) 起至 2028/12
+    for (let abs = 2027 * 12 + 3; abs <= 2028 * 12 + 12; abs++) {
         let y = Math.floor((abs - 1) / 12);
         let m = (abs - 1) % 12 + 1;
         let md = appData.years[y] && appData.years[y][m];
@@ -7679,14 +7751,14 @@ function runJan2027Batch() {
         else md.variable.push({ id: generateId(), name: "🧘‍♀️ Blute", amount: "3,300.00" });
     }
 
-    // 3. Delete Facial (Jan 2027 - May 2027)，Jun 2027 起保留/補返 $1,400
-    for (let m = 1; m <= 5; m++) {
-        let md = appData.years[2027] && appData.years[2027][m];
+    // 3. Delete Facial 直到當月 May (2027/1 - 2027/6)；當月 Jun (2027/7 = Jun 🔮 Jul) 起要有
+    for (let m = 1; m <= 6; m++) {
+        let md = appData.years[2027][m];
         if (!md) continue;
         md.fixed = md.fixed.filter(i => !i.name.toLowerCase().includes('facial'));
         md.variable = md.variable.filter(i => !i.name.toLowerCase().includes('facial'));
     }
-    for (let abs = 2027 * 12 + 6; abs <= 2028 * 12 + 12; abs++) {
+    for (let abs = 2027 * 12 + 7; abs <= 2028 * 12 + 12; abs++) {
         let y = Math.floor((abs - 1) / 12);
         let m = (abs - 1) % 12 + 1;
         let md = appData.years[y] && appData.years[y][m];
@@ -7696,38 +7768,33 @@ function runJan2027Batch() {
         else if (!facial.amount || facial.amount.toString().trim() === '') facial.amount = "1,400.00";
     }
 
-    // 4. Variable 分期 Density $1,660.77 (1633.33 + 27.44) — Jan 2027 起共 5 期 (Jan - May 2027)
+    // 4. Variable 分期 Density (1633.33 + 27.44 = $1,660.77)：當月 Jan (2027/2) 起 5 期至 May (2027/6)
     let densityAmt = formatNumberWithComma(1633.33 + 27.44);
     for (let i = 0; i < 5; i++) {
-        let m = 1 + i;
-        let md = appData.years[2027] && appData.years[2027][m];
+        let m = 2 + i;
+        let md = appData.years[2027][m];
         if (!md) continue;
-        let dName = `Density (${i + 1}/5)`;
-        let existing = md.variable.find(x => x.name.toLowerCase().includes('density'));
-        if (existing) {
-            existing.name = dName;
-            existing.amount = densityAmt;
-        } else {
-            md.variable.push({ id: generateId(), name: dName, amount: densityAmt });
-        }
+        md.variable.push({ id: generateId(), name: `Density (${i + 1}/5)`, amount: densityAmt });
     }
 
-    // 5. & 6. Jan 2027 Variable: 泰國 $2,800、Buffet $3,000
-    let jan27 = appData.years[2027] && appData.years[2027][1];
-    if (jan27) {
-        let th = jan27.variable.find(i => i.name.includes('泰國'));
+    // 5. & 6. 當月 Jan Variable (2027/2 = Jan 🔮 Feb)：泰國 $2,800、Buffet $3,000
+    let janActual = appData.years[2027][2];
+    if (janActual) {
+        let th = janActual.variable.find(i => i.name.includes('泰國'));
         if (th) th.amount = "2,800.00";
-        else jan27.variable.push({ id: generateId(), name: "✈️ 泰國", amount: "2,800.00" });
+        else janActual.variable.push({ id: generateId(), name: "✈️ 泰國", amount: "2,800.00" });
 
-        let bf = jan27.variable.find(i => i.name.toLowerCase().includes('buffet'));
+        let bf = janActual.variable.find(i => i.name.toLowerCase().includes('buffet'));
         if (bf) bf.amount = "3,000.00";
-        else jan27.variable.push({ id: generateId(), name: "🍔 Buffet", amount: "3,000.00" });
+        else janActual.variable.push({ id: generateId(), name: "🍔 Buffet", amount: "3,000.00" });
     }
 
     appData.settings.batchJan2027Applied = true;
+    appData.settings.batchJan2027V2Applied = true;
+    syncAllAutoSavings();
     saveToStorage();
     renderAllViews();
-    showToast('✅ 已自動批量寫入 2027 帳目');
+    showToast('✅ 已按當月寫入並自動留 $1,000');
     return true;
 }
   
