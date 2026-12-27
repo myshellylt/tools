@@ -4702,6 +4702,26 @@ function refreshData() {
     }
 }
 
+window.toggleAutoSave = function() {
+    let activeY = (appData.settings && appData.settings.activeYear) ? appData.settings.activeYear : realCurrentYear;
+    let activeM = (appData.settings && appData.settings.activeMonth) ? appData.settings.activeMonth : realCurrentMonth;
+    if ((displayYear * 12 + currentMonth) < (activeY * 12 + activeM)) {
+        return showToast('🔒 歷史帳目不會自動重計');
+    }
+    takeSnapshot();
+    let mData = curData();
+    if (!mData) return;
+    mData.disableAutoSave = !mData.disableAutoSave;
+    if (!mData.disableAutoSave) {
+        syncAutoSavingForMonth(displayYear, currentMonth);
+        showToast('⚡ 已開返自動留 $1,000');
+    } else {
+        showToast('✍️ 已轉手動，可自由改草錢');
+    }
+    saveToStorage();
+    renderLists();
+};
+  
 function renderCategoryList(type, list, elementId) {
   const container = document.getElementById(elementId); container.innerHTML = ''; let mWData = wealthData.years[displayYear] && wealthData.years[displayYear].months[currentMonth];
   
@@ -4749,12 +4769,23 @@ function renderCategoryList(type, list, elementId) {
     let lockIndicator = "";
     let tagIndicator = "";
 
+    let activeY = (appData.settings && appData.settings.activeYear) ? appData.settings.activeYear : realCurrentYear;
+    let activeM = (appData.settings && appData.settings.activeMonth) ? appData.settings.activeMonth : realCurrentMonth;
+    let isHistoricalMonth = (displayYear * 12 + currentMonth) < (activeY * 12 + activeM);
+    let mData = curData();
+    let isAutoSaveDisabled = !!(mData && mData.disableAutoSave);
+    let isAutoSaveOn = (type === 'variable' && item.name === "🐷 草錢" && !isAutoSaveDisabled && !isHistoricalMonth);
+
     if (type === 'variable') {
         if (item.name === "🐷 草錢") {
             let sprout = (mWData && mWData.isNormalCopied) ? "🌱" : "";
-            let mData = curData();
             let lockIcon = mData.lockedSavingsTarget !== undefined ? "🎯" : "🔒";
-            lockIndicator = `<button class="emoji-btn" style="font-size:11px; margin-left:6px; padding:2px 6px; border-radius:6px; color:#5a4b41; font-weight:800;" onclick="event.stopPropagation(); lockSavingsTarget('${item.id}')">${lockIcon}${sprout}</button>`;
+            let autoLabel = isAutoSaveDisabled ? "✍️手動" : "⚡自動";
+            let autoBg = isAutoSaveDisabled ? "#f4eee3" : "#e8f0ea";
+            let autoBorder = isAutoSaveDisabled ? "#d3c9c1" : "#c8decb";
+            let autoColor = isAutoSaveDisabled ? "#8a7c72" : "#527a5d";
+            let autoToggleBtn = isHistoricalMonth ? "" : `<button type="button" style="background:${autoBg}; border:1px solid ${autoBorder}; color:${autoColor}; font-size:10px; font-weight:800; padding:0 6px; border-radius:6px; margin-left:4px; flex-shrink:0; white-space:nowrap; height:22px; display:inline-flex; align-items:center; cursor:pointer;" onclick="event.stopPropagation(); toggleAutoSave()">${autoLabel}</button>`;
+            lockIndicator = `${autoToggleBtn}<button class="emoji-btn" style="font-size:11px; margin-left:4px; padding:2px 4px; border-radius:6px; color:#5a4b41; font-weight:800; flex-shrink:0;" onclick="event.stopPropagation(); lockSavingsTarget('${item.id}')">${lockIcon}${sprout}</button>`;
         } else if (item.name !== "💳 卡數") {
             tagIndicator = `<button class="emoji-btn" style="font-size:14px; margin-left:6px; color:#a3968e; flex-shrink:0; padding:0; display:inline-flex; align-items:center;" onclick="event.stopPropagation(); openCategoryPicker('input', 'name_${item.id}')">🏷️</button>`;
         }
@@ -4788,8 +4819,10 @@ function renderCategoryList(type, list, elementId) {
     }
 
     let isTransferred = item.isTransferred;
+    let isAmtLocked = isTransferred || isAutoSaveOn;
     let nameStyle = isTransferred ? "text-decoration:line-through; color:#a3968e; font-size:11px;" : "color:#3d3332;";
     let lockAttr = isTransferred ? "readonly disabled" : "";
+    let amtLockAttr = isAmtLocked ? "readonly disabled" : "";
     let opacityStyle = isTransferred ? "opacity:0.5; filter:grayscale(0.5); transform:scale(0.98);" : fadedStyle;
     let finalDisplayAmt = isTransferred ? "0" : displayAmount;
     let itemTickHtml = `<input type="checkbox" style="width:18px; height:18px; margin-right:6px; accent-color:#8a7c72; flex-shrink:0; cursor:pointer;" ${isPaid ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleItemPaid('${type}', '${item.id}')">`;
@@ -4802,7 +4835,7 @@ function renderCategoryList(type, list, elementId) {
                 <input type="text" id="name_${item.id}" enterkeyhint="next" class="item-name-input" value="${escapeHTML(item.name)}" style="${nameStyle}" onchange="updateItemName('${type}', ${index}, this.value)" onfocus="this.select()" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter' || event.keyCode===13){ event.preventDefault(); this.blur(); let next=document.getElementById('amt_${item.id}'); if(next){ next.focus(); next.select(); } }" ${lockAttr}>${lockIndicator}${tagIndicator}
             </div>
             <button class="emoji-btn" style="color:#a3968e; padding:0 8px; width:24px; display:flex; align-items:center; justify-content:center;" onclick="event.stopPropagation(); toggleItemActions('${item.id}')">⋯</button>
-            <input type="text" inputmode="decimal" id="amt_${item.id}" class="item-val-input tabular ${isTransferred?'locked-val':''}" placeholder="0" value="${finalDisplayAmt}" onchange="updateItemAmount('${type}', ${index}, this.value)" onfocus="this.select()" onclick="event.stopPropagation()" oninput="getValidNumber(this.value, 'err_${item.id}')" onblur="evalMathInput(this); updateItemAmount('${type}', ${index}, this.value)" ${lockAttr}>
+            <input type="text" inputmode="decimal" id="amt_${item.id}" class="item-val-input tabular ${isAmtLocked?'locked-val':''}" placeholder="0" value="${finalDisplayAmt}" onchange="updateItemAmount('${type}', ${index}, this.value)" onfocus="this.select()" onclick="event.stopPropagation()" oninput="getValidNumber(this.value, 'err_${item.id}')" onblur="evalMathInput(this); updateItemAmount('${type}', ${index}, this.value)" ${amtLockAttr}>
         </div>
         <div id="err_${item.id}" class="error-msg-inline" style="margin: 4px 12px 0 12px;"></div>
         <div class="item-actions-grid" id="actions_${item.id}" style="display:none;" onclick="event.stopPropagation()">
