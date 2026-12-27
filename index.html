@@ -7651,6 +7651,86 @@ const LOCK_TIMEOUT_MS = 10 * 60 * 1000;
 
 // ✨ 雲端下載大腦 (靜音背景版)
 // ✨ 雲端下載大腦 (終極防 Cache ＋ 時間戳護城河版)
+function runJan2027Batch() {
+    if (!appData.settings) appData.settings = {};
+    if (appData.settings.batchJan2027Applied) return false;
+
+    takeSnapshot();
+    initYear(2027);
+    initYear(2028);
+
+    // 1. Gov 人工 $25,764 (Jan 2027 - Aug 2027)
+    for (let m = 1; m <= 8; m++) {
+        let md = appData.years[2027] && appData.years[2027][m];
+        if (!md) continue;
+        let gov = md.income.find(i => i.name.toLowerCase().includes('gov'));
+        if (gov) gov.amount = "25,764.00";
+        else md.income.push({ id: generateId(), name: "🏢 Gov 人工", amount: "25,764.00" });
+    }
+
+    // 2. Variable 加 Blute $3,300 (Feb 2027 - Dec 2028；想只加到 Dec 2027 就改 2028 做 2027)
+    for (let abs = 2027 * 12 + 2; abs <= 2028 * 12 + 12; abs++) {
+        let y = Math.floor((abs - 1) / 12);
+        let m = (abs - 1) % 12 + 1;
+        let md = appData.years[y] && appData.years[y][m];
+        if (!md) continue;
+        let blute = md.variable.find(i => i.name.toLowerCase().includes('blute'));
+        if (blute) blute.amount = "3,300.00";
+        else md.variable.push({ id: generateId(), name: "🧘‍♀️ Blute", amount: "3,300.00" });
+    }
+
+    // 3. Delete Facial (Jan 2027 - May 2027)，Jun 2027 起保留/補返 $1,400
+    for (let m = 1; m <= 5; m++) {
+        let md = appData.years[2027] && appData.years[2027][m];
+        if (!md) continue;
+        md.fixed = md.fixed.filter(i => !i.name.toLowerCase().includes('facial'));
+        md.variable = md.variable.filter(i => !i.name.toLowerCase().includes('facial'));
+    }
+    for (let abs = 2027 * 12 + 6; abs <= 2028 * 12 + 12; abs++) {
+        let y = Math.floor((abs - 1) / 12);
+        let m = (abs - 1) % 12 + 1;
+        let md = appData.years[y] && appData.years[y][m];
+        if (!md) continue;
+        let facial = md.fixed.find(i => i.name.toLowerCase().includes('facial'));
+        if (!facial) md.fixed.push({ id: generateId(), name: "💆 Facial", amount: "1,400.00" });
+        else if (!facial.amount || facial.amount.toString().trim() === '') facial.amount = "1,400.00";
+    }
+
+    // 4. Variable 分期 Density $1,660.77 (1633.33 + 27.44) — Jan 2027 起共 5 期 (Jan - May 2027)
+    let densityAmt = formatNumberWithComma(1633.33 + 27.44);
+    for (let i = 0; i < 5; i++) {
+        let m = 1 + i;
+        let md = appData.years[2027] && appData.years[2027][m];
+        if (!md) continue;
+        let dName = `Density (${i + 1}/5)`;
+        let existing = md.variable.find(x => x.name.toLowerCase().includes('density'));
+        if (existing) {
+            existing.name = dName;
+            existing.amount = densityAmt;
+        } else {
+            md.variable.push({ id: generateId(), name: dName, amount: densityAmt });
+        }
+    }
+
+    // 5. & 6. Jan 2027 Variable: 泰國 $2,800、Buffet $3,000
+    let jan27 = appData.years[2027] && appData.years[2027][1];
+    if (jan27) {
+        let th = jan27.variable.find(i => i.name.includes('泰國'));
+        if (th) th.amount = "2,800.00";
+        else jan27.variable.push({ id: generateId(), name: "✈️ 泰國", amount: "2,800.00" });
+
+        let bf = jan27.variable.find(i => i.name.toLowerCase().includes('buffet'));
+        if (bf) bf.amount = "3,000.00";
+        else jan27.variable.push({ id: generateId(), name: "🍔 Buffet", amount: "3,000.00" });
+    }
+
+    appData.settings.batchJan2027Applied = true;
+    saveToStorage();
+    renderAllViews();
+    showToast('✅ 已自動批量寫入 2027 帳目');
+    return true;
+}
+  
 async function downloadFromCloud() {
     if (typeof showSyncStatus === 'function') showSyncStatus('syncing');
     
@@ -7705,6 +7785,7 @@ async function downloadFromCloud() {
             } else {
                 if (typeof showSyncStatus === 'function') showSyncStatus('success');
             }
+            if (typeof runJan2027Batch === 'function') runJan2027Batch();
         }
     } catch (e) {
         console.log("Cloud sync failed (offline or error). Using local data.", e);
