@@ -217,8 +217,8 @@ select { background: #fff url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="h
 .ios-switch.on { background: #a8b5a2; }
 .ios-switch-knob { width: 12px; height: 12px; border-radius: 50%; background: #fffdf9; box-shadow: 0 1px 2px rgba(90,75,65,0.2); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ios-switch.on .ios-switch-knob { transform: translateX(12px); }
-.buf-pill { background: #f4eee3; border: 1px solid #e6d8c8; color: #7a6a5e; border-radius: 6px; font-size: 10px; font-weight: 800; padding: 0 6px; height: 22px; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; flex-shrink: 0; margin-left: 4px; }
-.buf-pill:active { background: #ebdccb; }
+.buf-pill { background: transparent; border: none; color: #a3968e; font-size: 9px; font-weight: 700; padding: 0 2px; height: 18px; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; flex-shrink: 0; margin-left: 4px; opacity: 0.85; }
+.buf-pill:active { color: #5a4b41; opacity: 1; }
   
 /* ================= 分類與 Item ================= */
 .categories-stack { display: flex; flex-direction: column; gap: 16px; padding-bottom: 80px;}
@@ -4820,7 +4820,8 @@ function renderCategoryList(type, list, elementId) {
             let autoBorder = isAutoSaveDisabled ? "#d3c9c1" : "#c8decb";
             let autoColor = isAutoSaveDisabled ? "#8a7c72" : "#527a5d";
             let bufVal = getAutoSaveBuffer();
-            let bufPill = isHistoricalMonth ? "" : `<button type="button" class="buf-pill tabular" title="改自動草錢保留緩衝" onclick="event.stopPropagation(); quickEditAutoSaveBuffer()">留$${formatNumberWithComma(bufVal).replace(/\.00$/, '')}</button>`;
+            let shortBuf = bufVal >= 1000 && bufVal % 1000 === 0 ? `${bufVal / 1000}k` : formatNumberWithComma(bufVal).replace(/\.00$/, '');
+let bufPill = isHistoricalMonth ? "" : `<button type="button" class="buf-pill tabular" title="改自動草錢保留緩衝" onclick="event.stopPropagation(); quickEditAutoSaveBuffer()">·${shortBuf}</button>`;
             let autoToggleBtn = isHistoricalMonth ? "" : `<button type="button" class="ios-switch ${isAutoSaveDisabled ? '' : 'on'}" title="${isAutoSaveDisabled ? '手動' : '自動'}" onclick="event.stopPropagation(); toggleAutoSave()"><span class="ios-switch-knob"></span></button>`;
             lockIndicator = `${bufPill}${autoToggleBtn}<button class="emoji-btn" style="font-size:11px; margin-left:4px; padding:2px 4px; border-radius:6px; color:#5a4b41; font-weight:800; flex-shrink:0;" onclick="event.stopPropagation(); lockSavingsTarget('${item.id}')">${lockIcon}${sprout}</button>`;
         } else if (item.name !== "💳 卡數") {
