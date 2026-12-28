@@ -89,7 +89,7 @@ select { background: #fff url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="h
 .btn-header-icon:active { transform: scale(0.92); opacity: 0.8; }
 .month-scroll-container { display: flex; overflow-x: auto; scroll-behavior: smooth; padding: 4px 12px 10px; gap: 8px; align-items: center; white-space: nowrap; width: 100%; -ms-overflow-style: none; scrollbar-width: none;}
 .month-pill { flex-shrink: 0; padding: 3px 12px; border-radius: 14px; font-size: 12px; font-weight: 700; color: #8a7c72; background: #fcfaf4; border: 1px solid transparent; transition: all 0.2s; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; min-height: 36px; }
-.year-divider { flex-shrink: 0; font-size: 10px; font-weight: 900; color: #a3968e; background: #f4eee3; padding: 4px 6px; border-radius: 8px; writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 1px; user-select: none; }
+.year-divider { flex-shrink: 0; font-size: 11px; font-weight: 900; color: #8a7c72; background: #f4eee3; padding: 0 10px; border-radius: 12px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center; letter-spacing: 0.5px; user-select: none; }
 /* ================= 🔮 假 Dropdown & 橫排細字 ================= */
 .foresee-main { font-size: 12px; font-weight: 800; color: #5a4b41; white-space: nowrap; }
 .foresee-sub { font-size: 9.5px; font-weight: 700; color: #a3968e; margin-left: 3px; white-space: nowrap; }
@@ -960,7 +960,7 @@ span[style*="background"] {
                   <button class="inv-nav-item" style="position:relative; flex:1; padding:8px 0; font-size:13px; font-weight:800; border:1px solid transparent; background:transparent; color:var(--text-muted); border-radius:20px; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:4px;" onclick="invSwitchTab('shopping', this)">
                       🛒 To Buy<div id="invToBuyBadge" style="position:absolute; top:4px; right:12px; width:8px; height:8px; background:var(--status-danger-txt); border-radius:50%; display:none;"></div>
                   </button>
-                  <button class="nav-item" style="flex:1; padding:8px 0; font-size:13px; font-weight:800; border:1px solid transparent; background:transparent; color:var(--text-muted); border-radius:20px; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:4px;" onclick="invSwitchTab('settings', this)">⚙️ Setting</button>
+                  <button class="inv-nav-item" style="flex:1; padding:8px 0; font-size:13px; font-weight:800; border:1px solid transparent; background:transparent; color:var(--text-muted); border-radius:20px; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:4px;" onclick="invSwitchTab('settings', this)">⚙️ Setting</button>
               </div>
           </div>
       </div>
@@ -7546,17 +7546,24 @@ function openCustomNumpad(inputEl) {
 
 function closeCustomNumpad() {
     if (npActiveInput && npCurrentVal !== undefined) {
-        try {
-            let calcVal = Function('"use strict";return (' + (npCurrentVal || '0') + ')')();
-            let parts = calcVal.toString().split('.');
-            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-            let formattedVal = parts.join('.');
-            npActiveInput.value = formattedVal;
-            npActiveInput.dispatchEvent(new Event('change', {bubbles: true}));
+        if (npCurrentVal.trim() === "") {
+            npActiveInput.value = "";
             npActiveInput.dispatchEvent(new Event('input', {bubbles: true}));
+            npActiveInput.dispatchEvent(new Event('change', {bubbles: true}));
             if (typeof npActiveInput.onchange === 'function') npActiveInput.onchange();
-        } catch(e) {
-            npActiveInput.value = npCurrentVal; 
+        } else {
+            try {
+                let calcVal = Function('"use strict";return (' + npCurrentVal + ')')();
+                let parts = calcVal.toString().split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+                let formattedVal = parts.join('.');
+                npActiveInput.value = formattedVal;
+                npActiveInput.dispatchEvent(new Event('change', {bubbles: true}));
+                npActiveInput.dispatchEvent(new Event('input', {bubbles: true}));
+                if (typeof npActiveInput.onchange === 'function') npActiveInput.onchange();
+            } catch(e) {
+                npActiveInput.value = npCurrentVal; 
+            }
         }
     }
     document.getElementById('customNumpad').classList.remove('show');
