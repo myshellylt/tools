@@ -2202,7 +2202,7 @@ window.openStatisticsModal = function() {
     }
 
     showModal(`
-        <div class="modal-title" style="margin-bottom:8px;">📊 ${monthNames[currentMonth-1]} ${displayYear} 洗費分佈</div>
+        <div class="modal-title" style="margin-bottom:8px;">📊 ${formatActualYM(displayYear, currentMonth)} 洗費分佈</div>
         <div style="text-align:center; margin-bottom:20px;"><button class="btn-text" style="color:#5a4b41; background:#f4eee3 !important; border-radius:8px;" onclick="openCategoryManager()">🏷️ Category setting</button></div>
         
         <div class="donut-chart-container">
@@ -2272,7 +2272,7 @@ const MONTH_KEY = "BUDGET_APP_LAST_MONTH";
 const YEAR_KEY = "BUDGET_APP_DISPLAY_YEAR";
 const GOOGLE_APP_URL = "https://script.google.com/macros/s/AKfycby8_bLD29oczYtV8stJbLNTnaZ3KvTh10KW34N4CkP_HW_NtflZAUWukvGeft2VSDjZJw/exec";
 let syncTimeout = null;
-
+let cloudSyncReady = false;
   
 const now = new Date(); 
 let realCurrentYear = now.getFullYear(); 
@@ -2409,8 +2409,6 @@ if (pruneOldMonths(true)) saveToStorage();
 function saveToStorage() { 
     if (typeof syncAllAutoSavings === 'function') syncAllAutoSavings();
     appData.lastModified = Date.now();
-    // ✨ 新增：每次 Save 都打上最新嘅時間印記
-    appData.lastModified = Date.now(); 
     wealthData.lastModified = Date.now();
     
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); 
@@ -2419,8 +2417,8 @@ function saveToStorage() {
     localStorage.setItem(YEAR_KEY, displayYear); 
     localStorage.setItem(MONTH_KEY, currentMonth); 
     
-    // ✨ 每次 Save 完本地，自動觸發雲端同步
-    triggerSync();
+// 只有已經成功從雲端拉完 Data，先允許自動上傳覆蓋 Google Sheet
+    if (cloudSyncReady) triggerSync();
 }
 function takeSnapshot() { historyStack.push(JSON.stringify({ appData, wealthData })); if (historyStack.length > 5) historyStack.shift(); }
 function undoAction() { if (historyStack.length === 0) return customAlert("冇得再返轉頭喇！"); let snapshot = JSON.parse(historyStack.pop()); appData = snapshot.appData; wealthData = snapshot.wealthData; saveToStorage(); renderAllViews(); closeModal(); showToast('↩️ 成功還原');}
@@ -2452,7 +2450,7 @@ function toggleModalCheckboxes(selector, state) { document.querySelectorAll(sele
 
 // ================= 設定與範本管理 (支援任揀月份做 Template) =================
 window.openResetMenu = function() {
-    let tplStatus = appData.customTemplate ? `<span style="color:#6B8E75;">✅ 專屬範本 (來自 ${monthNames[appData.customTemplate.sourceMonth-1]} ${appData.customTemplate.sourceYear})</span>` : `<span style="color:#8a7c72;">Default setting</span>`;
+    let tplStatus = appData.customTemplate ? `<span style="color:#6B8E75;">✅ 專屬範本 (來自 ${formatActualYM(appData.customTemplate.sourceYear, appData.customTemplate.sourceMonth)})</span>` : `<span style="color:#8a7c72;">Default setting</span>`;
     let tplActions = appData.customTemplate ? `<button class="modal-btn" style="background:#f4eee3; color:#5a4b41; flex:1; margin:0; padding:8px 4px;" onclick="previewTemplate()">👀 預覽</button><button class="modal-btn" style="background:#fcf0f0; color:#c94a4a; flex:0.4; margin:0; padding:8px 4px;" onclick="clearCustomTemplate()">🗑️</button>` : `<button class="modal-btn" style="background:#f4eee3; color:#5a4b41; flex:1; margin:0; padding:8px 4px;" onclick="previewTemplate()">👀 Preview</button>`;
     let yOpts = ''; for(let y = realCurrentYear - 1; y <= realCurrentYear + 1; y++) { yOpts += `<option value="${y}" ${y === displayYear ? 'selected' : ''}>${y}</option>`; }
     let mOpts = monthNames.map((m, i) => `<option value="${i+1}" ${i+1 === currentMonth ? 'selected' : ''}>${formatForeseeM(i+1)}</option>`).join('');
@@ -2799,7 +2797,7 @@ window.clearCustomTemplate = function() {
 }
 
 window.confirmSingleMonthReset = function() {
-    customConfirm(`確定要將 <b>${monthNames[currentMonth-1]} ${displayYear}</b> 嘅記帳還原至 Template 狀態？<br>當月手動加嘅項目、分期同卡數都會被清除！`, () => {
+    customConfirm(`確定要將 <b>${formatActualYM(displayYear, currentMonth)}</b> 嘅記帳還原至 Template 狀態？<br>當月手動加嘅項目、分期同卡數都會被清除！`, () => {
         takeSnapshot(); 
         let tpl = appData.customTemplate || { income: defaultIncome, variable: defaultVariableExpenses, fixed: defaultFixedExpenses };
         
@@ -3125,7 +3123,7 @@ let mainExtraHtml = `
 
     showModal(`
         <div class="modal-title" style="margin-bottom:4px;">🏦 轉帳 Overview</div>
-        <p style="text-align:center; font-size:12px; font-weight:800; color:#8a7c72; margin-bottom:16px;">${displayYear} 年 ${monthNames[currentMonth-1]} 出糧 Checklist (一剔同步主頁)</p>
+        <p style="text-align:center; font-size:12px; font-weight:800; color:#8a7c72; margin-bottom:16px;">${formatActualYM(displayYear, currentMonth)} 出糧 Checklist (一剔同步主頁)</p>
         <div class="modal-scroll-area" style="flex:1; min-height:0; overflow-y:auto; padding:2px; margin-bottom:16px;">
             ${renderGroup('🏦 轉去 HSBC One (儲蓄)', html1, hsbcTotal, '#527a5d')}
             ${renderGroup('🏠 轉去 730 (供樓)', html2, acc730Total, '#d07746')}
@@ -3260,6 +3258,10 @@ window.pruneOldMonths = function(silent = true) {
 // ================= 頂部 Tabs 渲染 =================
 function getPrevYM(y, m) {
     return m === 1 ? { y: y - 1, m: 12 } : { y: y, m: m - 1 };
+}
+function formatActualYM(y, m) {
+    let prev = getPrevYM(y, m);
+    return `${monthNames[prev.m - 1]} ${prev.y}`;
 }
 function formatForeseeYM(y, m) {
     let prev = getPrevYM(y, m);
@@ -4156,7 +4158,7 @@ window.openGlobalSetBalanceModal = function(fromStatement = false) {
     
     let html = `
     <div class="modal-title">📝 入卡數 Balance</div>
-    <p style="text-align:center; font-size:13px; color:#8a7c72; margin-bottom:16px;">${displayYear} 年 ${monthNames[currentMonth-1]}</p>
+    <p style="text-align:center; font-size:13px; color:#8a7c72; margin-bottom:16px;">${formatActualYM(displayYear, currentMonth)}</p>
 
     <!-- 上半部：Dashboard 區 -->
     <div style="font-size:12px; font-weight:800; color:#a3968e; margin-bottom:8px;">📊 現有卡數 / Balance</div>
@@ -4430,7 +4432,7 @@ window.openLedgerStatement = function() {
                 let alias = appData.cardAliases && appData.cardAliases[u.card] ? appData.cardAliases[u.card].toUpperCase() : (u.card ? u.card.substring(0,4).toUpperCase() : '');
                 itemsHtml += renderUnalloc(u.amt, escapeHTML(alias), true); 
             }); 
-            contentHtml = `<div style="margin-bottom:16px; border:1px solid #ebdccb; border-radius:12px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,0.02);"><div style="background:#fcfaf4; padding:0 12px; font-weight:800; font-size:13px; color:#5a4b41; height:40px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #ebdccb;"><span>📅 Timeline (${monthNames[currentMonth-1]} ${displayYear})</span></div><div style="padding:4px; background:#fffdf9;">${itemsHtml}</div></div>`; 
+            contentHtml = `<div style="margin-bottom:16px; border:1px solid #ebdccb; border-radius:12px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,0.02);"><div style="background:#fcfaf4; padding:0 12px; font-weight:800; font-size:13px; color:#5a4b41; height:40px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #ebdccb;"><span>📅 Timeline (${formatActualYM(displayYear, currentMonth)})</span></div><div style="padding:4px; background:#fffdf9;">${itemsHtml}</div></div>`; 
         }
     } else {
         if(Object.keys(cGroups).length === 0) { contentHtml = `<div class="empty-state">無紀錄</div>`; }
@@ -4635,7 +4637,7 @@ function refreshData() {
             masterTickHtml = `<div style="position:absolute; bottom:12px; right:12px; display:flex; align-items:center; gap:4px; font-size:12px; font-weight:800; color:#527a5d; cursor:pointer;" onclick="promptUndoMasterMonthTick(${displayYear}, ${currentMonth})">✅ Settled</div>`;
             // ✨ 還原第一版「半削頂」歷史標籤
             closedBanner = `<div style="position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:#f4eee3; color:#8a7c72; padding:2px 10px; border-radius:10px; font-size:10px; font-weight:900; white-space:nowrap; border:1px solid #ebdccb; z-index:10; box-shadow:0 2px 4px rgba(0,0,0,0.05);">🔒 歷史帳目</div>`;
-        } else {
+        } else if (currentAbs === activeAbs) {
             // 🔄 未結算狀態 (極細粒 Checkbox ＋ 細字)
             masterTickHtml = `<label style="position:absolute; bottom:12px; right:12px; display:flex; align-items:center; gap:4px; font-size:11px; font-weight:800; color:#a3968e; cursor:pointer;">Settle <input type="checkbox" id="masterMonthTick" style="width:14px; height:14px; margin:0; accent-color:#8a7c72; cursor:pointer;" onclick="event.preventDefault(); handleMasterMonthTick()"></label>`;
         }
@@ -5259,7 +5261,7 @@ window.openNormalDeleteModal = function(type, index) {
         
         <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
             <button class="modal-btn" style="background:#f4eee3; color:#5a4b41; font-weight:800;" onclick="execBatchDelete('current')">
-                🗑️ 淨係刪除今個月 (${monthNames[currentMonth-1]} ${displayYear})
+                🗑️ 淨係刪除今個月 (${formatActualYM(displayYear, currentMonth)})
             </button>
         </div>
 
@@ -6659,7 +6661,7 @@ function renderSavingsView() {
 
         let dividerHtml = (showNormal || showLd) && (adjHtml || btnHtml) ? `<div style="border-top:1px dashed #ebdccb; margin-top:6px; padding-top:6px;">` : `<div>`;
 
-        cardsHtml += `<div class="timeline-node ${isCollapsed ? '' : 'expanded'}"><div class="timeline-dot ${abs === targetY * 12 + targetM ? 'current' : ''}"></div><div class="timeline-content"><div class="timeline-header" onclick="toggleSavingsMonthCollapse('${monthKey}')"><div style="display:flex; align-items:center; gap:6px;"><input type="checkbox" ${isChecked} onclick="event.stopPropagation()" onchange="toggleMonthCounted(${y}, ${m}, this.checked)"><span style="font-size:14px; font-weight:800; color:#5a4b41;">🗓️ ${monthNames[m-1]} ${y}</span><button class="emoji-btn" style="font-size:14px; padding:0;" onclick="toggleMonthPaid(${y}, ${m}, event)">${mWData.isPaid ? '✅' : '🔔'}</button></div><div style="display:flex; align-items:center; gap:6px;"><span class="tabular" style="font-size:14px; font-weight:800; color:#6B8E75;">$${formatNumberWithComma(mTotal)}</span><span class="col-arrow" style="font-size:10px; color:#a3968e; transition: transform 0.2s; display:inline-block; transform: rotate(${isCollapsed ? '-90deg' : '0deg'});">▼</span></div></div><div class="timeline-body">${normalHtml}${ldHtml}${dividerHtml}<div style="font-size:11px; font-weight:800; color:#8a7c72; margin-bottom:4px;">🛠️ 額外調整 (可負數)：</div>${adjHtml}<div style="display:flex; gap:8px; margin-top:4px;">${btnHtml}</div></div></div></div></div>`;
+        cardsHtml += `<div class="timeline-node ${isCollapsed ? '' : 'expanded'}"><div class="timeline-dot ${abs === targetY * 12 + targetM ? 'current' : ''}"></div><div class="timeline-content"><div class="timeline-header" onclick="toggleSavingsMonthCollapse('${monthKey}')"><div style="display:flex; align-items:center; gap:6px;"><input type="checkbox" ${isChecked} onclick="event.stopPropagation()" onchange="toggleMonthCounted(${y}, ${m}, this.checked)"><span style="font-size:14px; font-weight:800; color:#5a4b41;">🗓️ ${formatActualYM(y, m)}</span><button class="emoji-btn" style="font-size:14px; padding:0;" onclick="toggleMonthPaid(${y}, ${m}, event)">${mWData.isPaid ? '✅' : '🔔'}</button></div><div style="display:flex; align-items:center; gap:6px;"><span class="tabular" style="font-size:14px; font-weight:800; color:#6B8E75;">$${formatNumberWithComma(mTotal)}</span><span class="col-arrow" style="font-size:10px; color:#a3968e; transition: transform 0.2s; display:inline-block; transform: rotate(${isCollapsed ? '-90deg' : '0deg'});">▼</span></div></div><div class="timeline-body">${normalHtml}${ldHtml}${dividerHtml}<div style="font-size:11px; font-weight:800; color:#8a7c72; margin-bottom:4px;">🛠️ 額外調整 (可負數)：</div>${adjHtml}<div style="display:flex; gap:8px; margin-top:4px;">${btnHtml}</div></div></div></div></div>`;
     }
     cardsHtml += '</div>'; 
     if(!hasItems) { cardsHtml = `<div class="empty-state">無草錢紀錄</div>`; } 
@@ -6788,7 +6790,7 @@ function renderDeficitWarningBox() {
         <label style="display:flex; align-items:center; justify-content:space-between; background:#fffdf9; padding:8px 12px; border-radius:8px; border:1px solid #ebdccb; cursor:pointer; margin-bottom:6px;">
             <div style="display:flex; align-items:center; gap:8px;">
                 <input type="checkbox" style="width:16px; height:16px; margin:0; accent-color:#c94a4a;" ${isChecked} onchange="toggleDeficitCheck('${d.y}', '${d.m}', this.checked)">
-                <span style="font-size:13px; font-weight:800; color:#8a7c72;">🗓️ ${monthNames[d.m-1]} ${d.y}</span>
+                <span style="font-size:13px; font-weight:800; color:#8a7c72;">🗓️ ${formatActualYM(d.y, d.m)}</span>
             </div>
             <span class="tabular" style="font-size:13px; font-weight:900; color:#c94a4a;">-$${formatNumberWithComma(Math.abs(d.amt))}</span>
         </label>`;
@@ -7402,6 +7404,9 @@ function shiftMonthBySwipe(offset) {
         let newY = displayYear;
         if (newM > 12) { newM = 1; newY++; }
         else if (newM < 1) { newM = 12; newY--; }
+        let activeY = (appData.settings && appData.settings.activeYear) ? appData.settings.activeYear : realCurrentYear;
+        let activeM = (appData.settings && appData.settings.activeMonth) ? appData.settings.activeMonth : realCurrentMonth;
+        if ((newY * 12 + newM) < (activeY * 12 + activeM) - 1) return;
         displayYear = newY; currentMonth = newM;
         saveToStorage(); initYear(displayYear); switchView('budget');
     } else if (currentView === 'savings') {
@@ -7848,14 +7853,14 @@ async function downloadFromCloud() {
                 let cloudTime = cloudData.budget.appData.lastModified || 0;
                 
                 // 只有雲端資料「新過或等於」手機資料，先至允許覆蓋！
-                if (cloudTime >= localTime || localTime === 0) {
+                let hasLocalData = !!(localStorage.getItem(STORAGE_KEY) && localTime > 0);
+if (!hasLocalData || cloudTime >= localTime) {
                     appData = cloudData.budget.appData;
                     wealthData = cloudData.budget.wealthData || wealthData;
                     progressSettings = cloudData.budget.settings || progressSettings;
                     isUpdated = true;
                 } else {
-                    console.log("📱 手機資料新過雲端 Cache，拒絕降級覆蓋！並順手推返最新資料上雲端。");
-                    triggerSync(); // 既然手機新啲，順手推返上雲端
+                    console.log("📱 手機資料新過雲端 Cache，拒絕降級覆蓋（等待手動修改後再同步）。");
                 }
             }
             
@@ -7885,6 +7890,7 @@ async function downloadFromCloud() {
             } else {
                 if (typeof showSyncStatus === 'function') showSyncStatus('success');
             }
+          cloudSyncReady = true;
             if (typeof runJan2027Batch === 'function') runJan2027Batch();
         }
     } catch (e) {
@@ -8148,10 +8154,13 @@ window.toggleSingleCardPaid = function(cName) {
 
 // 2. 主頁總 Tick 掣 (彈出確認)
 window.handleMasterMonthTick = function() {
+    let nextM = currentMonth + 1; let nextY = displayYear;
+    if (nextM > 12) { nextM = 1; nextY++; }
     showAlertModal(`
         <div style="font-size:16px; font-weight:800; color:#c94a4a; margin-bottom:12px;">⚠️ 確認結算</div>
         <div style="font-size:14px; color:#5a4b41; margin-bottom:20px;">
-            確定要結算 <b>${monthNames[currentMonth-1]} ${displayYear}</b> 嗎？<br>結算後，系統將自動進入下個月！
+            確定要結算 <b>${formatActualYM(displayYear, currentMonth)}</b> <span style="font-size:12px; color:#8a7c72;">(🔮 ${monthNames[currentMonth-1]} ${displayYear})</span> 嗎？<br>
+            結算後將跳至 <b>${formatActualYM(nextY, nextM)}</b> <span style="font-size:12px; color:#8a7c72;">(🔮 ${monthNames[nextM-1]} ${nextY})</span>
         </div>
         <div class="modal-2x2-grid" style="margin-top:0;">
             <button class="modal-2x2-btn btn-earth-close" onclick="closeAlertModal()">取消</button>
@@ -8160,31 +8169,33 @@ window.handleMasterMonthTick = function() {
     `);
 };
 
-// 執行結算並跳轉
 window.execMasterMonthTick = function() {
     takeSnapshot();
     let nextM = currentMonth + 1; let nextY = displayYear;
     if (nextM > 12) { nextM = 1; nextY++; }
-    
+
     appData.settings.activeMonth = nextM; appData.settings.activeYear = nextY;
-    displayYear = nextY; currentMonth = nextM; wlAsAtYear = nextY; wlAsAtMonth = nextM; wealthData.asAtYear = nextY; wealthData.asAtMonth = nextM;
+    defaultYear = nextY; defaultMonth = nextM;
+    displayYear = nextY; currentMonth = nextM;
+    wlAsAtYear = nextY; wlAsAtMonth = nextM;
+    wealthData.asAtYear = nextY; wealthData.asAtMonth = nextM;
+    initYear(nextY);
     pruneOldMonths(true);
     saveToStorage();
     document.body.classList.add('page-fade-out');
     setTimeout(() => {
-        initYear(displayYear); switchView('budget'); 
+        switchView('budget');
         document.body.classList.remove('page-fade-out');
-        closeAlertModal(); 
-        showToast(`🚀 結算成功！已進入 ${monthNames[nextM-1]} ${nextY}`);
+        closeAlertModal();
+        showToast(`🚀 結算成功！已進入 ${formatActualYM(nextY, nextM)}`);
     }, 300);
 };
 
-// 3. 🔓 解除結算大腦 (Untick Month Close)
 window.promptUndoMasterMonthTick = function(y, m) {
     showAlertModal(`
         <div style="font-size:16px; font-weight:800; color:#527a5d; margin-bottom:12px;">🔓 解除結算</div>
         <div style="font-size:14px; color:#5a4b41; margin-bottom:20px;">
-            確定要將 <b>${monthNames[m-1]} ${y}</b> 重新設為「本期 (Active) 月份」嗎？<br><br>
+            確定要將 <b>${formatActualYM(y, m)}</b> <span style="font-size:12px; color:#8a7c72;">(🔮 ${monthNames[m-1]} ${y})</span> 重新設為「本期」嗎？<br><br>
             <span style="font-size:12px; color:#8a7c72;">(解鎖後，所有預設新增項目將會落返喺呢個月)</span>
         </div>
         <div class="modal-2x2-grid" style="margin-top:0;">
@@ -8194,36 +8205,26 @@ window.promptUndoMasterMonthTick = function(y, m) {
     `);
 };
 
-// 執行解鎖並完美跳頁重置
 window.execUndoMasterMonthTick = function(y, m) {
     takeSnapshot();
-    
-    // 將系統活躍大腦退返去呢個月
-    appData.settings.activeMonth = m; 
+    appData.settings.activeMonth = m;
     appData.settings.activeYear = y;
-    
-    // ✨ 更新埋全系統嘅預設「今月」時間
     defaultYear = y;
     defaultMonth = m;
-    
-    // ✨ 同步轉跳所有 Tab 去返解鎖嗰個月
-    displayYear = y; 
+    displayYear = y;
     currentMonth = m;
-    wlAsAtYear = y; 
+    wlAsAtYear = y;
     wlAsAtMonth = m;
-    wealthData.asAtYear = y; 
+    wealthData.asAtYear = y;
     wealthData.asAtMonth = m;
-    
+    initYear(y);
     saveToStorage();
-    
-    // 做個靚靚過場重新 Load 過，確保所有 Tab 完美對齊
     document.body.classList.add('page-fade-out');
     setTimeout(() => {
-        initYear(displayYear); 
-        switchView('budget'); 
+        switchView('budget');
         document.body.classList.remove('page-fade-out');
-        closeAlertModal(); 
-        showToast(`🔓 已解鎖！重新回到 ${monthNames[m-1]} ${y}`);
+        closeAlertModal();
+        showToast(`🔓 已解鎖！重新回到 ${formatActualYM(y, m)}`);
     }, 300);
 };
 
