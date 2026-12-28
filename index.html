@@ -212,11 +212,13 @@ select { background: #fff url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="h
 .btn-toggle-all { flex: 0 0 auto; background: transparent; color: #5a4b41; border: none; border-radius: 6px; font-size: 18px; padding: 4px 8px; cursor: pointer; min-height: 32px; box-shadow: none; transition: all 0.2s; display: flex; align-items: center; justify-content: center; width: 44px;}
 .btn-toggle-all:active { transform: scale(0.92); opacity: 0.7; }
 
-/* ================= iOS 膠囊開關 (Auto-Save Toggle) ================= */
-.ios-switch { position: relative; display: inline-flex; align-items: center; width: 34px; height: 20px; border-radius: 10px; background: #d3c9c1; border: none; padding: 2px; cursor: pointer; transition: background 0.2s ease; flex-shrink: 0; margin-left: 6px; }
-.ios-switch.on { background: #6B8E75; }
-.ios-switch-knob { width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.ios-switch.on .ios-switch-knob { transform: translateX(14px); }
+/* ================= 迷你柔和開關 & 緩衝膠囊 ================= */
+.ios-switch { position: relative; display: inline-flex; align-items: center; width: 28px; height: 16px; border-radius: 8px; background: #e5ddd3; border: none; padding: 2px; cursor: pointer; transition: background 0.2s ease; flex-shrink: 0; margin-left: 6px; }
+.ios-switch.on { background: #a8b5a2; }
+.ios-switch-knob { width: 12px; height: 12px; border-radius: 50%; background: #fffdf9; box-shadow: 0 1px 2px rgba(90,75,65,0.2); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ios-switch.on .ios-switch-knob { transform: translateX(12px); }
+.buf-pill { background: #f4eee3; border: 1px solid #e6d8c8; color: #7a6a5e; border-radius: 6px; font-size: 10px; font-weight: 800; padding: 0 6px; height: 22px; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; flex-shrink: 0; margin-left: 4px; }
+.buf-pill:active { background: #ebdccb; }
   
 /* ================= 分類與 Item ================= */
 .categories-stack { display: flex; flex-direction: column; gap: 16px; padding-bottom: 80px;}
@@ -2263,7 +2265,7 @@ window.deleteCat = function(idx) { takeSnapshot(); appData.categories.splice(idx
   
 // ================= 核心設定 =================
 let promptCallback, confirmCallback, isReturningToStatement = false;
-const defaultIncome = [{ name: "🏢 Gov 人工", amount: "" }, { name: "🐎 馬會人工", amount: "" }];
+const defaultIncome = [{ name: "🏢 Gov 人工", amount: "" }, { name: "🐎 馬會人工", amount: "4000" }];
 const defaultVariableExpenses = [{ name: "💳 卡數", amount: "" }, { name: "🐷 草錢", amount: "" }];
 const defaultFixedExpenses = [ { name: "🐷 LD 草錢", amount: "3000" }, { name: "🐷 保險草錢", amount: "2000" }, { name: "🏠 18C 供樓", amount: "6000" }, { name: "🎓 Grand loan", amount: "1856" }, { name: "👵 家用", amount: "" }, { name: "👵 18C 家用", amount: "" }, { name: "💆 Facial", amount: "1400" }, { name: "👁️ Lash", amount: "468" }, { name: "📱 電話費", amount: "149" }, { name: "🚌 搭車", amount: "1500" }, { name: "🔄 Subscription", amount: "208.06" } ];
 
@@ -4817,8 +4819,10 @@ function renderCategoryList(type, list, elementId) {
             let autoBg = isAutoSaveDisabled ? "#f4eee3" : "#e8f0ea";
             let autoBorder = isAutoSaveDisabled ? "#d3c9c1" : "#c8decb";
             let autoColor = isAutoSaveDisabled ? "#8a7c72" : "#527a5d";
+            let bufVal = getAutoSaveBuffer();
+            let bufPill = isHistoricalMonth ? "" : `<button type="button" class="buf-pill tabular" title="改自動草錢保留緩衝" onclick="event.stopPropagation(); quickEditAutoSaveBuffer()">留$${formatNumberWithComma(bufVal).replace(/\.00$/, '')}</button>`;
             let autoToggleBtn = isHistoricalMonth ? "" : `<button type="button" class="ios-switch ${isAutoSaveDisabled ? '' : 'on'}" title="${isAutoSaveDisabled ? '手動' : '自動'}" onclick="event.stopPropagation(); toggleAutoSave()"><span class="ios-switch-knob"></span></button>`;
-            lockIndicator = `${autoToggleBtn}<button class="emoji-btn" style="font-size:11px; margin-left:4px; padding:2px 4px; border-radius:6px; color:#5a4b41; font-weight:800; flex-shrink:0;" onclick="event.stopPropagation(); lockSavingsTarget('${item.id}')">${lockIcon}${sprout}</button>`;
+            lockIndicator = `${bufPill}${autoToggleBtn}<button class="emoji-btn" style="font-size:11px; margin-left:4px; padding:2px 4px; border-radius:6px; color:#5a4b41; font-weight:800; flex-shrink:0;" onclick="event.stopPropagation(); lockSavingsTarget('${item.id}')">${lockIcon}${sprout}</button>`;
         } else if (item.name !== "💳 卡數") {
             tagIndicator = `<button class="emoji-btn" style="font-size:14px; margin-left:6px; color:#a3968e; flex-shrink:0; padding:0; display:inline-flex; align-items:center;" onclick="event.stopPropagation(); openCategoryPicker('input', 'name_${item.id}')">🏷️</button>`;
         }
@@ -7406,7 +7410,7 @@ let npIsFirstKey = true;
 // ✨ 建立一個白名單：只有呢啲「銀碼格」先會觸發 Numpad
 function isAmountField(el) {
     return el.tagName === 'INPUT' && !el.hasAttribute('readonly') && 
-           (el.id === 'gsbAmt' || el.id === 'baseWealthInput' || el.id === 'totalLdInput' || el.id === 'ldTransferAmt' || el.id === 'ovMainActualInput' ||
+           (el.id === 'gsbAmt' || el.id === 'baseWealthInput' || el.id === 'totalLdInput' || el.id === 'ldTransferAmt' || el.id === 'ovMainActualInput' || el.id === 'customPromptInput' ||
             el.id.includes('ldgAmt') || el.id.includes('Proj') || 
             el.id.includes('wlAmt') || el.classList.contains('item-val-input') || 
             el.id.includes('quickPropAmt') || el.classList.contains('prop-val-input'));
@@ -7664,7 +7668,20 @@ function getAutoSaveBuffer() {
     }
     return 1000;
 }
-
+window.quickEditAutoSaveBuffer = function() {
+    customPrompt('🛡️ 自動草錢保留緩衝 ($)：', getAutoSaveBuffer(), (val) => {
+        if (val === null) return;
+        let parsed = getValidNumber(val);
+        if (parsed === null || parsed < 0) return customAlert('請輸入 0 或以上嘅有效金額！');
+        takeSnapshot();
+        if (!appData.settings) appData.settings = {};
+        appData.settings.autoSaveBuffer = parsed;
+        if (typeof syncAllAutoSavings === 'function') syncAllAutoSavings();
+        saveToStorage();
+        renderLists();
+        showToast(`🛡️ 已改為留 $${formatNumberWithComma(parsed)}`);
+    });
+};
 function syncAutoSavingForMonth(y, m) {
     if (!appData.years[y] || !appData.years[y][m]) return false;
     let activeY = (appData.settings && appData.settings.activeYear) ? appData.settings.activeYear : realCurrentYear;
