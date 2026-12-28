@@ -6535,9 +6535,6 @@ function getRealWealthUpToMonth(y, m, filter) { let baseWealth = parseCalculated
 // ================= 草錢 Tab 渲染 =================
 function toggleSavingsMonthCollapse(key) { collapsedSavingsMonths[key] = !collapsedSavingsMonths[key]; renderSavingsView(); }
 
-// ================= 草錢 Tab 渲染 =================
-function toggleSavingsMonthCollapse(key) { collapsedSavingsMonths[key] = !collapsedSavingsMonths[key]; renderSavingsView(); }
-
 function renderSavingsView() {
     if (typeof syncAllAutoSavings === 'function') syncAllAutoSavings();
     renderProjects();
@@ -6828,79 +6825,7 @@ window.toggleDeficitCheck = function(y, m, isChecked) {
 }
 
 window.updateManualSaving = function(y, m, type, val) { takeSnapshot(); initYear(y); if(type === 'normal') { wealthData.years[y].months[m].normalSaving = val; } else { wealthData.years[y].months[m].ldSaving = val; } saveToStorage(); renderAllViews(); }
-// ✨ 修正調整功能，支援分類
-window.addAdjustment = function(y, m, type = 'normal') { 
-    takeSnapshot(); initYear(y); 
-    if(!wealthData.years[y].months[m].adjustments) wealthData.years[y].months[m].adjustments = []; 
-    wealthData.years[y].months[m].adjustments.push({ name: type === 'ld' ? "LD 調整" : "調整", amount: "", type: type }); 
-    saveToStorage(); renderAllViews(); 
-}
 
-// ✨ 完美左手交右手 (提取至戶口) 彈窗
-window.openTransferLdModal = function() {
-    // 即時計算 LD 目前總結餘
-    let targetY = wealthData.asAtYear; 
-    let targetM = wealthData.asAtMonth; 
-    let ldTimelineSaved = calculateRealTotalSaved(targetY, targetM, 'ld'); 
-    let baseLd = wealthData.baseLdWealth || 0;
-    let maxLd = baseLd + ldTimelineSaved;
-
-    showAlertModal(`
-        <div class="modal-title" style="color:#d07746;">🏠 提取 LD 金庫</div>
-        <div style="font-size:13px; color:#8a7c72; text-align:center; margin-bottom:16px;">
-            將錢由 LD 實體金庫 轉移至 主戶口<br>
-            <span style="font-size:11px;">(🟢 總預測資產不變，純粹「左手交右手」)</span>
-        </div>
-        
-        <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:16px;">
-            <div style="text-align:center; background:#f4eee3; padding:8px 16px; border-radius:8px;">
-                <div style="font-size:11px; color:#8a7c72; font-weight:800; margin-bottom:4px;">🏠 LD 目前結餘</div>
-                <div class="tabular" style="font-size:18px; font-weight:900; color:#d07746;">$${formatNumberWithComma(maxLd)}</div>
-            </div>
-        </div>
-        
-        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:6px; padding:0 4px;">
-            <span style="font-size:12px; font-weight:800; color:#8a7c72;">提取金額：</span>
-            <button class="btn-text" style="color:#d07746; font-size:12px; padding:0; min-height:0;" onclick="document.getElementById('ldTransferAmt').value='${maxLd}'; evalMathInput(document.getElementById('ldTransferAmt')); document.getElementById('ldTransErr').style.display='none';">⚡ 全部提取</button>
-        </div>
-        
-        <input type="text" inputmode="none" id="ldTransferAmt" class="modal-input tabular" placeholder="0.00" style="margin-bottom:8px; font-size:16px; font-weight:900; color:#5a4b41; text-align:center; height:40px; cursor:pointer;" onfocus="this.select()" oninput="getValidNumber(this.value, 'ldTransErr')" onblur="evalMathInput(this)">
-        
-        <div id="ldTransErr" class="error-msg-inline" style="margin-bottom:16px;"></div>
-        <div class="modal-2x2-grid" style="margin-top:0;">
-            <button class="modal-2x2-btn btn-earth-close" onclick="closeAlertModal()">取消</button>
-            <button class="modal-2x2-btn btn-earth-primary" style="background:#d07746; color:#fff; border:none;" onclick="execTransferLd()">確定提取</button>
-        </div>
-    `);
-}
-
-window.execTransferLd = function() {
-    let val = document.getElementById('ldTransferAmt').value;
-    let amt = getValidNumber(val, 'ldTransErr');
-    if (amt === null || amt <= 0) return customAlert("請輸入大過 0 嘅有效金額！");
-    
-    takeSnapshot();
-    
-    // 1. 扣減 LD (喺今個月加一個負數 LD 調整)
-    let y = displayYear;
-    let m = currentMonth;
-    initYear(y);
-    if(!wealthData.years[y].months[m].adjustments) wealthData.years[y].months[m].adjustments = [];
-    wealthData.years[y].months[m].adjustments.push({ 
-        name: "提取至主戶口", 
-        amount: `-${amt}`, 
-        type: 'ld' 
-    });
-    
-    // 2. 增加 主戶口 (Base Wealth)
-    let currentBase = parseCalculatedValue(wealthData.baseWealth);
-    wealthData.baseWealth = currentBase + amt;
-    
-    saveToStorage();
-    closeAlertModal();
-    renderAllViews();
-    showToast(`🏦 成功將 $${formatNumberWithComma(amt)} 轉入主戶口`);
-}
 window.updateAdjustment = function(y, m, idx, field, val) { takeSnapshot(); wealthData.years[y].months[m].adjustments[idx][field] = val; saveToStorage(); renderAllViews(); }
 window.deleteAdjustment = function(y, m, idx) { takeSnapshot(); wealthData.years[y].months[m].adjustments.splice(idx, 1); saveToStorage(); renderAllViews(); }
 
@@ -8084,47 +8009,6 @@ window.toggleItemPaid = function(type, id) {
     renderLists();
 };
   
-window.toggleSingleCardPaid = function(cName) {
-    takeSnapshot();
-    if (!appData.cardPaid) appData.cardPaid = {};
-    let paidKey = `${displayYear}_${currentMonth}_${cName}`;
-    appData.cardPaid[paidKey] = !appData.cardPaid[paidKey];
-    
-    // 檢查係咪所有「有數嘅卡」都 Tick 晒
-    let mEntries = appData.ledger.filter(l => l.month === currentMonth && l.year === displayYear);
-    let activeCards = new Set();
-    mEntries.forEach(l => activeCards.add(l.card));
-    if (appData.cardBalances) {
-        Object.keys(appData.cardBalances).forEach(k => {
-            let parts = k.split('_');
-            if(parts.length === 3 && parseInt(parts[0]) === displayYear && parseInt(parts[1]) === currentMonth) {
-                activeCards.add(parts[2]);
-            }
-        });
-    }
-    
-    let allPaid = true;
-    activeCards.forEach(c => {
-        if (!appData.cardPaid[`${displayYear}_${currentMonth}_${c}`]) allPaid = false;
-    });
-    
-    // 連動「💳 卡數」項目
-    if (appData.years[displayYear] && appData.years[displayYear][currentMonth]) {
-        let cardItem = appData.years[displayYear][currentMonth].variable.find(i => i.name === '💳 卡數');
-        if (cardItem) {
-            cardItem.isPaid = (activeCards.size > 0 && allPaid);
-        }
-    }
-    
-    saveToStorage();
-    openLedgerStatement(); // 刷新卡數清單 Popup
-    renderLists(); // 刷新底層 Budget 清單 (令「💳 卡數」變淺色)
-    
-    if (activeCards.size > 0 && allPaid && appData.cardPaid[paidKey]) {
-        setTimeout(() => showToast('✅ 恭喜！本月所有卡數已找清！'), 300);
-    }
-};
-
 // ================= 👑 全新對數及結算連動大腦 (Month Close Logic) =================
 
 // 1. Tick 單張信用卡
@@ -9195,111 +9079,6 @@ window.renderPackingList = function() {
     }
     
     document.getElementById('packZoneB').innerHTML = finalZoneB;
-};
-
-// ================= 範本系統 =================
-window.clearActiveTemplate = function() {
-    appData.packingState.activeTemplateId = null;
-    saveToStorage();
-    renderPackingList();
-    showToast('↩️ 已退出範本模式');
-};
-
-window.saveCurrentTemplate = function() {
-    let tplId = appData.packingState.activeTemplateId;
-    if (!tplId) return; takeSnapshot();
-    let tpl = appData.packingTemplates.find(t => t.id === tplId);
-    if (tpl) {
-        tpl.items = JSON.parse(JSON.stringify(appData.packingState.items));
-        tpl.notes = appData.packingState.notes || '';
-        saveToStorage(); showToast('💾 範本已成功更新！');
-    }
-};
-
-window.promptSavePackingTemplate = function() {
-    initPackingData();
-    if (!appData.packingTemplates) appData.packingTemplates = [];
-    customPrompt('💾 Save template<br><span style="font-size:11px; color:#8a7c72; font-weight:normal;">(會記低 唔帶/出門前執/數量/寄艙，連同 Notes)</span><br><br>請輸入新範本名稱：', '', (val) => {
-        if (val !== null && val.trim() !== '') {
-            takeSnapshot();
-            let stateCopy = JSON.parse(JSON.stringify(appData.packingState.items));
-            let newId = 'pt_' + Date.now();
-            appData.packingTemplates.push({
-                id: newId,
-                name: val.trim(),
-                items: stateCopy,
-                notes: appData.packingState.notes || ''
-            });
-            appData.packingState.activeTemplateId = newId; 
-            saveToStorage();
-            renderPackingList();
-            showToast('💾 成功建立新範本！');
-        }
-    });
-};
-
-window.openLoadPackingTemplateModal = function() {
-    initPackingData();
-    if (!appData.packingTemplates || appData.packingTemplates.length === 0) {
-        return customAlert('你仲未儲存過任何範本喎！<br>請先喺主頁飛走唔帶嘅嘢、改好數量/Tag，然後撳「💾 Save template」。');
-    }
-    
-    let listHtml = appData.packingTemplates.map(t => `
-        <div style="display:flex; justify-content:space-between; align-items:center; background:#fffdf9; border:1px solid #ebdccb; padding:10px 12px; border-radius:10px; margin-bottom:8px; box-shadow:0 1px 2px rgba(138,124,112,0.05);">
-            <div style="font-size:14px; font-weight:800; color:#5a4b41; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer;" onclick="execLoadPackingTemplate('${t.id}')">
-                📂 ${escapeHTML(t.name)}
-            </div>
-            <div style="display:flex; gap:8px;">
-                <button class="emoji-btn" style="background:#f4eee3 !important; color:#5a4b41; font-size:12px; padding:4px 10px; border-radius:6px; font-weight:800;" onclick="execLoadPackingTemplate('${t.id}')">載入</button>
-                <button class="emoji-btn" style="color:#c94a4a; font-size:14px;" onclick="deletePackingTemplate('${t.id}')">🗑️</button>
-            </div>
-        </div>
-    `).join('');
-
-    showModal(`
-        <div class="modal-title">📁 Load template</div>
-        <p style="text-align:center; font-size:12px; color:#8a7c72; margin-bottom:16px;">載入後，系統將自動隱藏「今次唔帶」的物品，並進入專屬模式！</p>
-        <div style="max-height:60vh; overflow-y:auto; padding:2px;">
-            ${listHtml}
-        </div>
-        <div class="modal-2x2-grid" style="margin-top:20px;">
-            <button class="modal-2x2-btn btn-earth-close" style="grid-column: span 2;" onclick="closeModal()">取消</button>
-        </div>
-    `);
-};
-
-window.execLoadPackingTemplate = function(id) {
-    let tpl = appData.packingTemplates.find(t => t.id === id);
-    if (!tpl) return;
-    takeSnapshot();
-    
-    appData.packingState.items = JSON.parse(JSON.stringify(tpl.items));
-    appData.packingState.notes = tpl.notes || ''; 
-    appData.packingState.activeTemplateId = id; 
-    
-    Object.keys(appData.packingState.items).forEach(k => {
-        appData.packingState.items[k].packed = false;
-    });
-    
-    saveToStorage();
-    renderPackingList();
-    closeModal();
-    showToast('🚀 成功載入範本！');
-};
-
-window.deletePackingTemplate = function(id) {
-    customConfirm('確定要刪除呢個範本？', () => {
-        takeSnapshot();
-        appData.packingTemplates = appData.packingTemplates.filter(t => t.id !== id);
-        if (appData.packingState.activeTemplateId === id) {
-            appData.packingState.activeTemplateId = null;
-        }
-        saveToStorage();
-        closeAlertModal();
-        if (appData.packingTemplates.length === 0) closeModal(); else openLoadPackingTemplateModal();
-        renderPackingList();
-        showToast('🗑️ 已刪除範本');
-    });
 };
 
 // ================= ✨ Master 大腦與條件設定 UI =================
