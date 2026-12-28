@@ -4795,7 +4795,9 @@ function renderCategoryList(type, list, elementId) {
         lockIndicator = `<span style="font-size:14px; margin-left:4px;">🌱</span>`;
     }
     
-    let editInstBtn = isInst ? `<button class="btn-icon" style="color:#d07746;" onclick="openProjectManageModalForLedger('${type}', ${index})">⚙️ 管理</button>` : '';
+    let editActionBtn = isInst
+        ? `<button class="btn-icon" style="color:#d07746;" onclick="openProjectManageModalForLedger('${type}', ${index})">⚙️ 分期/管理</button>`
+        : `<button class="btn-icon" style="color:#3b6fae;" onclick="openItemSyncModal('${type}', ${index})">✏️ 同步/分期</button>`;
     let delActionHtml = isInst ? '' : `<button class="btn-icon" style="color:#c94a4a;" onclick="openNormalDeleteModal('${type}', ${index})">🗑️ 刪除</button>`;
     
     // ✨ 智能大腦：檢查有冇被自動連動
@@ -4841,13 +4843,10 @@ function renderCategoryList(type, list, elementId) {
         </div>
         <div id="err_${item.id}" class="error-msg-inline" style="margin: 4px 12px 0 12px;"></div>
         <div class="item-actions-grid" id="actions_${item.id}" style="display:none;" onclick="event.stopPropagation()">
-            <button class="btn-icon" onclick="copySingleItemFromLastMonth('${type}', ${index})">📋 Copy</button>
-            <button class="btn-icon" onclick="duplicateItem('${type}', ${index})">👥 複製</button>
-            <button class="btn-icon" style="color:#3b6fae;" onclick="openItemSyncModal('${type}', ${index})">🌐 同步</button>
+            ${editActionBtn}
             ${vaultBtnHtml}
             ${transferBtn}
             ${delActionHtml}
-            ${editInstBtn}
         </div>
     </div>`; // ✨ 就係漏咗呢行！用嚟閂埋上面個 HTML 框，救返成個 App！
     container.appendChild(itemDiv);
