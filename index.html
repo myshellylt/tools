@@ -3890,7 +3890,7 @@ window.setCardBalance = function(month, cardName, closeAfter = false) {
             if(!appData.cardBalances) appData.cardBalances = {}; 
             if(parsed === 0 && val.trim() === "") delete appData.cardBalances[key]; 
             else appData.cardBalances[key] = parsed; 
-            takeSnapshot(); saveToStorage(); updateAutoCardSum(); 
+            takeSnapshot(); updateAutoCardSum(); saveToStorage(); 
             if(closeAfter) { closeModal(); } else { openLedgerStatement(); renderLists(); showToast('📝 Balance 已更新');} 
         } 
     }); 
@@ -4146,9 +4146,9 @@ window.execAddLedger = function() {
     if(editingLedgerId) { 
         let entry = appData.ledger.find(l => l.id === editingLedgerId); 
         if(entry) { entry.isoDate = rawDate; entry.date = dateStr; entry.month = month; entry.year = year; entry.name = name; entry.card = card; entry.amount = num; entry.remark = remark; } 
-        editingLedgerId = null; saveToStorage(); updateAutoCardSum(); renderLists(); closeModal(); showToast('💾 成功儲存'); return; 
+        editingLedgerId = null; updateAutoCardSum(); saveToStorage(); renderLists(); closeModal(); showToast('💾 成功儲存'); return; 
     } 
-    appData.ledger.push({ id: generateId(), isoDate: rawDate, date: dateStr, month: month, year: year, name: name, card: card, amount: num, remark: remark }); saveToStorage(); updateAutoCardSum(); renderLists(); 
+    appData.ledger.push({ id: generateId(), isoDate: rawDate, date: dateStr, month: month, year: year, name: name, card: card, amount: num, remark: remark }); updateAutoCardSum(); saveToStorage(); renderLists();
     isReturningToStatement = false; closeModal(); closeAlertModal(); showToast('💳 記低咗！');
 }
 
@@ -4490,7 +4490,7 @@ window.openLedgerStatement = function() {
     showModal(`<div class="modal-title" style="margin-bottom:4px;">🧾 卡數 Details</div><div class="tabular" style="text-align:center; font-size:22px; font-weight:900; color:#c94a4a; margin-bottom:12px;">$${formatNumberWithComma(overallTotal)}</div><div style="display:flex; gap:8px; margin-bottom:12px; flex-shrink:0;"><button class="filter-btn ${ledgerViewMode==='date'?'active':''}" style="flex:1;" onclick="ledgerViewMode='date'; openLedgerStatement()">📅 By Time</button><button class="filter-btn ${ledgerViewMode==='card'?'active':''}" style="flex:1;" onclick="ledgerViewMode='card'; openLedgerStatement()">💳 By Card</button></div><div class="inst-tab-content-wrapper" style="margin-bottom:12px; border-radius:4px;">${contentHtml}</div><div class="modal-2x2-grid" style="margin-top:auto !important; padding-top:16px; gap:10px;"><button class="modal-2x2-btn btn-earth-primary" style="background:#f4eee3;" onclick="openGlobalSetBalanceModal(true)">📝 入 Balance</button><button class="modal-2x2-btn btn-earth-primary" onclick="openAddLedgerModal(true)">➕ Record</button></div>`, false, true);
 }
   
-window.deleteLedgerEntry = function(id) { customConfirm(`確定要刪除呢筆紀錄？`, () => { takeSnapshot(); appData.ledger = appData.ledger.filter(l => l.id !== id); saveToStorage(); updateAutoCardSum(); openLedgerStatement(); renderLists(); showToast('🗑️ 已刪除');}); }
+window.deleteLedgerEntry = function(id) { customConfirm(`確定要刪除呢筆紀錄？`, () => { takeSnapshot(); appData.ledger = appData.ledger.filter(l => l.id !== id); updateAutoCardSum(); saveToStorage(); openLedgerStatement(); renderLists(); showToast('🗑️ 已刪除');}); }
 // ================= Category, Item 操作 =================
 window.toggleCategory = function(type) { collapsedCats[type] = !collapsedCats[type]; let box = document.getElementById('cat-' + type); if (collapsedCats[type]) box.classList.add('collapsed'); else box.classList.remove('collapsed'); }
 window.toggleCatActions = function(type) { let el = document.getElementById('cat-actions-' + type); if(el) el.style.display = el.style.display === 'none' ? 'flex' : 'none'; }
@@ -5110,8 +5110,8 @@ window.execTransferToCard = function() {
     item.amount = ""; 
     item.isTransferred = true;
 
-    saveToStorage();
     updateAutoCardSum();
+    saveToStorage();
     renderLists();
     closeModal();
     showToast('💳 成功轉做卡數！');
@@ -5145,8 +5145,8 @@ window.revertTransferFromCard = function(type, index) {
     delete item.originalAmount;
     delete item.linkedLedgerId;
     
-    saveToStorage();
     updateAutoCardSum();
+    saveToStorage();
     renderLists();
     showToast('↩️ 成功撤銷，已由卡數移除');
 };
@@ -6524,8 +6524,10 @@ function renderProjects() {
 // ✨ 精準年份計算版本
 function getRealMonthFinancials(y, m) {
     if(!appData.years[y] || !appData.years[y][m]) return { remaining: 0, targetSaving: 0 }; let d = appData.years[y][m];
-    let inc = d.income.reduce((s, i) => s + parseCalculatedValue(i.amount), 0); let fix = d.fixed.reduce((s, i) => s + parseCalculatedValue(i.amount), 0);
-    let varAmt = d.variable.reduce((s, i) => s + parseCalculatedValue(i.amount), 0); let ts = d.variable.find(i => i.name === "🐷 草錢"); let target = ts ? parseCalculatedValue(ts.amount) : 0;
+    let inc = (d.income || []).reduce((s, i) => s + parseCalculatedValue(i.amount), 0);
+    let fix = (d.fixed || []).reduce((s, i) => (i.vaultId && i.vaultAction === 'deduct') ? s : s + parseCalculatedValue(i.amount), 0);
+    let varAmt = (d.variable || []).reduce((s, i) => (i.vaultId && i.vaultAction === 'deduct') ? s : s + parseCalculatedValue(i.amount), 0);
+    let ts = (d.variable || []).find(i => i.name === "🐷 草錢"); let target = ts ? parseCalculatedValue(ts.amount) : 0;
     return { remaining: inc - fix - varAmt, targetSaving: target };
 }
 function getRealWealthUpToMonth(y, m, filter) { let baseWealth = parseCalculatedValue(wealthData.baseWealth); return baseWealth + calculateRealTotalSaved(y, m, filter); }
