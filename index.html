@@ -212,6 +212,12 @@ select { background: #fff url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="h
 .btn-toggle-all { flex: 0 0 auto; background: transparent; color: #5a4b41; border: none; border-radius: 6px; font-size: 18px; padding: 4px 8px; cursor: pointer; min-height: 32px; box-shadow: none; transition: all 0.2s; display: flex; align-items: center; justify-content: center; width: 44px;}
 .btn-toggle-all:active { transform: scale(0.92); opacity: 0.7; }
 
+/* ================= iOS 膠囊開關 (Auto-Save Toggle) ================= */
+.ios-switch { position: relative; display: inline-flex; align-items: center; width: 34px; height: 20px; border-radius: 10px; background: #d3c9c1; border: none; padding: 2px; cursor: pointer; transition: background 0.2s ease; flex-shrink: 0; margin-left: 6px; }
+.ios-switch.on { background: #6B8E75; }
+.ios-switch-knob { width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ios-switch.on .ios-switch-knob { transform: translateX(14px); }
+  
 /* ================= 分類與 Item ================= */
 .categories-stack { display: flex; flex-direction: column; gap: 16px; padding-bottom: 80px;}
 .category-box { background: transparent; display: flex; flex-direction: column; position: relative; }
@@ -4786,7 +4792,7 @@ function renderCategoryList(type, list, elementId) {
             let autoBg = isAutoSaveDisabled ? "#f4eee3" : "#e8f0ea";
             let autoBorder = isAutoSaveDisabled ? "#d3c9c1" : "#c8decb";
             let autoColor = isAutoSaveDisabled ? "#8a7c72" : "#527a5d";
-            let autoToggleBtn = isHistoricalMonth ? "" : `<button type="button" style="background:${autoBg}; border:1px solid ${autoBorder}; color:${autoColor}; font-size:10px; font-weight:800; padding:0 6px; border-radius:6px; margin-left:4px; flex-shrink:0; white-space:nowrap; height:22px; display:inline-flex; align-items:center; cursor:pointer;" onclick="event.stopPropagation(); toggleAutoSave()">${autoLabel}</button>`;
+            let autoToggleBtn = isHistoricalMonth ? "" : `<button type="button" class="ios-switch ${isAutoSaveDisabled ? '' : 'on'}" title="${isAutoSaveDisabled ? '手動' : '自動'}" onclick="event.stopPropagation(); toggleAutoSave()"><span class="ios-switch-knob"></span></button>`;
             lockIndicator = `${autoToggleBtn}<button class="emoji-btn" style="font-size:11px; margin-left:4px; padding:2px 4px; border-radius:6px; color:#5a4b41; font-weight:800; flex-shrink:0;" onclick="event.stopPropagation(); lockSavingsTarget('${item.id}')">${lockIcon}${sprout}</button>`;
         } else if (item.name !== "💳 卡數") {
             tagIndicator = `<button class="emoji-btn" style="font-size:14px; margin-left:6px; color:#a3968e; flex-shrink:0; padding:0; display:inline-flex; align-items:center;" onclick="event.stopPropagation(); openCategoryPicker('input', 'name_${item.id}')">🏷️</button>`;
