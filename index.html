@@ -89,7 +89,7 @@ select { background: #fff url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="h
 .btn-header-icon:active { transform: scale(0.92); opacity: 0.8; }
 .month-scroll-container { display: flex; overflow-x: auto; scroll-behavior: smooth; padding: 4px 12px 10px; gap: 8px; align-items: center; white-space: nowrap; width: 100%; -ms-overflow-style: none; scrollbar-width: none;}
 .month-pill { flex-shrink: 0; padding: 3px 12px; border-radius: 14px; font-size: 12px; font-weight: 700; color: #8a7c72; background: #fcfaf4; border: 1px solid transparent; transition: all 0.2s; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; min-height: 36px; }
-.year-divider { flex-shrink: 0; font-size: 11px; font-weight: 900; color: #8a7c72; background: #f4eee3; padding: 0 10px; border-radius: 12px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center; letter-spacing: 0.5px; user-select: none; }
+.year-divider { flex-shrink: 0; font-size: 8.5px; font-weight: 900; color: #8a7c72; background: #f4eee3; padding: 2px 5px; border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; user-select: none; }
 /* ================= 🔮 假 Dropdown & 橫排細字 ================= */
 .foresee-main { font-size: 12px; font-weight: 800; color: #5a4b41; white-space: nowrap; }
 .foresee-sub { font-size: 9.5px; font-weight: 700; color: #a3968e; margin-left: 3px; white-space: nowrap; }
@@ -3395,7 +3395,7 @@ function createPills(containerId, activeYear, activeMonth, onClickCallback) {
         if (m === 1 || abs === minKeepAbs) {
             const div = document.createElement('div');
             div.className = 'year-divider';
-            div.innerText = y;
+            div.innerHTML = String(y).split('').map(d => `<span>${d}</span>`).join('');
             container.appendChild(div);
         }
 
@@ -4500,8 +4500,33 @@ window.deleteLedgerEntry = function(id) { customConfirm(`確定要刪除呢筆�
 // ================= Category, Item 操作 =================
 window.toggleCategory = function(type) { collapsedCats[type] = !collapsedCats[type]; let box = document.getElementById('cat-' + type); if (collapsedCats[type]) box.classList.add('collapsed'); else box.classList.remove('collapsed'); }
 window.toggleCatActions = function(type) { let el = document.getElementById('cat-actions-' + type); if(el) el.style.display = el.style.display === 'none' ? 'flex' : 'none'; }
-window.openProgressSettings = function() { showModal(`<div class="modal-title">⚙️ 防爆錶設定</div><p style="text-align:center; font-size:13px; color:#8a7c72; margin-bottom:20px;">自訂條 Bar 幾時會轉色</p><div style="font-size:14px; font-weight:800; margin-bottom:8px;">🟠 幾多 % 轉橙色警告？</div><input type="number" id="progWarn" class="modal-input tabular" value="${progressSettings.warning}" style="margin-bottom:16px;" onfocus="this.select()"><div style="font-size:14px; font-weight:800; margin-bottom:8px;">🔴 幾多 % 轉紅色赤字？</div><input type="number" id="progDanger" class="modal-input tabular" value="${progressSettings.danger}" style="margin-bottom:20px;" onfocus="this.select()"><div class="modal-2x2-grid" style="margin-top:auto !important; padding-top:16px;"><button class="modal-2x2-btn btn-earth-close" onclick="closeModal()">取消</button><button class="modal-2x2-btn btn-earth-primary" onclick="saveProgressSettings()">✅ 儲存</button></div>`); }
-window.saveProgressSettings = function() { progressSettings.warning = parseInt(document.getElementById('progWarn').value) || 80; progressSettings.danger = parseInt(document.getElementById('progDanger').value) || 100; saveToStorage(); closeModal(); refreshData(); showToast('✅ 成功儲存設定');}
+window.openProgressSettings = function() {
+    let curBuf = getAutoSaveBuffer();
+    showModal(`<div class="modal-title">⚙️ 防爆錶與草錢設定</div>
+    <p style="text-align:center; font-size:13px; color:#8a7c72; margin-bottom:20px;">自訂條 Bar 幾時轉色，同埋自動草錢想留幾多緩衝</p>
+    <div style="font-size:14px; font-weight:800; margin-bottom:8px;">🟠 幾多 % 轉橙色警告？</div>
+    <input type="number" id="progWarn" class="modal-input tabular" value="${progressSettings.warning}" style="margin-bottom:16px;" onfocus="this.select()">
+    <div style="font-size:14px; font-weight:800; margin-bottom:8px;">🔴 幾多 % 轉紅色赤字？</div>
+    <input type="number" id="progDanger" class="modal-input tabular" value="${progressSettings.danger}" style="margin-bottom:16px;" onfocus="this.select()">
+    <div style="font-size:14px; font-weight:800; margin-bottom:8px;">🛡️ 自動草錢保留緩衝 ($)</div>
+    <input type="text" inputmode="decimal" id="progAutoSaveBuffer" class="modal-input tabular" value="${curBuf}" placeholder="1000" style="margin-bottom:20px;" onfocus="this.select()" onblur="evalMathInput(this)">
+    <div class="modal-2x2-grid" style="margin-top:auto !important; padding-top:16px;">
+        <button class="modal-2x2-btn btn-earth-close" onclick="closeModal()">取消</button>
+        <button class="modal-2x2-btn btn-earth-primary" onclick="saveProgressSettings()">✅ 儲存</button>
+    </div>`);
+}
+window.saveProgressSettings = function() {
+    progressSettings.warning = parseInt(document.getElementById('progWarn').value) || 80;
+    progressSettings.danger = parseInt(document.getElementById('progDanger').value) || 100;
+    let bufVal = getValidNumber(document.getElementById('progAutoSaveBuffer').value);
+    if (!appData.settings) appData.settings = {};
+    appData.settings.autoSaveBuffer = (bufVal !== null && bufVal >= 0) ? bufVal : 1000;
+    if (typeof syncAllAutoSavings === 'function') syncAllAutoSavings();
+    saveToStorage();
+    closeModal();
+    renderLists();
+    showToast('✅ 已更新設定並重計自動草錢');
+}
 window.toggleItemActions = function(id) { let el = document.getElementById('actions_' + id); if (el) el.style.display = el.style.display === 'none' ? 'flex' : 'none'; }
 
 function renderLists() { 
